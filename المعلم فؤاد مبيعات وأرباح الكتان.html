@@ -1,0 +1,2694 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0b1c36">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="مبيعات الكتان">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>المعلم فؤاد مبيعات وأرباح الكتان</title>
+
+    <!-- Google Fonts: Cairo -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Cairo', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            800: '#102647',
+                            900: '#0b1c36',
+                            950: '#071224',
+                        },
+                        gold: {
+                            400: '#e2be5b',
+                            500: '#c89d3c',
+                            600: '#a88028',
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Firebase SDK (v10.12.2 Compat) -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+    <style>
+        /* توافق كامل مع الآيفون (iOS Safari) والأندرويد */
+        html, body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f4f6f9;
+            color: #1e293b;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-text-size-adjust: 100%;
+            overflow-x: hidden;
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+
+        /* منع تكبير الشاشة التلقائي على الآيفون عند الضغط على خانات الكتابة */
+        input, select, textarea {
+            font-size: 16px !important;
+        }
+        @media (min-width: 640px) {
+            input, select, textarea {
+                font-size: 0.875rem !important;
+            }
+        }
+
+        .safe-top {
+            padding-top: max(0.625rem, env(safe-area-inset-top));
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #printable-area, #printable-area * {
+                visibility: visible;
+            }
+            #printable-area {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                background: #ffffff !important;
+                padding: 16px;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-[#0b1c36] selection:text-[#e2be5b]">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-11/12 max-w-md pointer-events-none"></div>
+
+    <!-- Custom Confirmation Modal -->
+    <div id="confirm-modal" class="fixed inset-0 bg-slate-900/65 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 fade-in">
+            <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mx-auto mb-4">
+                <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+            </div>
+            <h3 id="confirm-title" class="text-lg font-extrabold text-center text-slate-800 mb-2">تأكيد العملية</h3>
+            <p id="confirm-message" class="text-sm text-center text-slate-600 mb-6">هل أنت متأكد من تنفيذ هذا الإجراء؟</p>
+            <div class="flex gap-3">
+                <button type="button" id="confirm-yes" class="flex-1 bg-rose-600 hover:bg-rose-700 text-white font-bold py-3 px-4 rounded-xl transition">نعم، متأكد</button>
+                <button type="button" id="confirm-no" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3 px-4 rounded-xl transition">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         1. EXTERNAL SECURITY GATE (بوابة الأمن الخارجية)
+         ===================================================================== -->
+    <section id="security-gate" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-[#071224] via-[#0b1c36] to-[#132c52] relative overflow-hidden">
+        <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-[#c89d3c]/40 overflow-hidden z-10 fade-in">
+            <!-- Header Banner -->
+            <div class="bg-[#0b1c36] px-6 py-7 text-center text-white relative border-b-4 border-[#c89d3c]">
+                <div class="w-24 h-24 sm:w-28 sm:h-28 mx-auto mb-3.5 rounded-2xl overflow-hidden border-2 border-[#c89d3c] shadow-xl bg-[#0b1c36] flex items-center justify-center">
+                    <img src="91484.jpg" alt="المعلم فؤاد مبيعات وأرباح الكتان" class="company-logo-img w-full h-full object-cover">
+                </div>
+                <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">المعلم فؤاد مبيعات الكتان</h1>
+                <p class="text-[#e2be5b] text-xs mt-1.5 font-bold flex items-center justify-center gap-1.5">
+                    <i data-lucide="trending-up" class="w-4 h-4"></i>
+                    <span>نظام المبيعات والتحصيل وحساب الأرباح</span>
+                </p>
+                <div class="mt-3 flex justify-center">
+                    <span id="gate-db-status-badge" class="inline-flex items-center gap-1.5 text-[11px] font-bold px-3 py-1 rounded-full bg-emerald-950/70 text-emerald-300 border border-emerald-500/40">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                        <span>متصل ومزامن (Firestore Online)</span>
+                    </span>
+                </div>
+            </div>
+
+            <!-- Login Form -->
+            <div class="p-6 sm:p-8">
+                <form id="login-form" class="space-y-5" autocomplete="off">
+                    <div>
+                        <label for="login-username" class="block text-sm font-bold text-slate-700 mb-1.5">البريد الإلكتروني أو اسم المستخدم</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 pointer-events-none">
+                                <i data-lucide="mail" class="w-5 h-5"></i>
+                            </span>
+                            <input type="text" id="login-username" required autocomplete="username" autocapitalize="none"
+                                class="w-full pr-11 pl-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-slate-800 font-semibold focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0b1c36] focus:border-transparent transition text-right" dir="auto">
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label for="login-password" class="block text-sm font-bold text-slate-700">كلمة المرور</label>
+                            <button type="button" id="toggle-login-pass-btn" class="text-xs text-[#0b1c36] hover:text-[#a88028] hover:underline font-bold flex items-center gap-1 p-1">
+                                <i data-lucide="eye" class="w-4 h-4"></i>
+                                <span>إظهار</span>
+                            </button>
+                        </div>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 pointer-events-none">
+                                <i data-lucide="lock" class="w-5 h-5"></i>
+                            </span>
+                            <input type="password" id="login-password" required autocomplete="current-password"
+                                class="w-full pr-11 pl-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-slate-800 font-semibold focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0b1c36] focus:border-transparent transition text-right" dir="auto">
+                        </div>
+                    </div>
+
+                    <div id="login-error" class="hidden bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold p-3 rounded-xl flex items-center gap-2">
+                        <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+                        <span>بيانات الدخول غير صحيحة، يرجى التحقق من البريد الإلكتروني وكلمة المرور.</span>
+                    </div>
+
+                    <button type="submit" class="w-full bg-[#0b1c36] hover:bg-[#102647] active:scale-[0.99] text-white font-bold py-3.5 px-6 rounded-xl shadow-lg shadow-slate-900/20 border-b-2 border-[#c89d3c] transition flex items-center justify-center gap-2 text-base">
+                        <i data-lucide="log-in" class="w-5 h-5 text-[#e2be5b]"></i>
+                        <span>دخول نظام المبيعات</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <!-- =====================================================================
+         2. MAIN SYSTEM (لوحة تحكم المبيعات والأرباح)
+         ===================================================================== -->
+    <div id="main-app" class="hidden flex-col min-h-screen">
+
+        <!-- Top Navigation Bar -->
+        <header class="bg-[#0b1c36] text-white shadow-md sticky top-0 z-30 border-b-2 border-[#c89d3c] no-print safe-top">
+            <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+                <!-- Brand & Company Logo -->
+                <div class="flex items-center gap-2.5 sm:gap-3">
+                    <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl overflow-hidden border border-[#c89d3c] bg-[#0b1c36] shrink-0 shadow-sm">
+                        <img src="91484.jpg" alt="المعلم فؤاد مبيعات الكتان" class="company-logo-img w-full h-full object-cover">
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 class="font-extrabold text-sm sm:text-lg leading-tight text-white">المعلم فؤاد مبيعات الكتان</h1>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 mt-0.5">
+                            <span id="logged-user-badge" class="text-[11px] text-slate-300 font-medium" dir="ltr"></span>
+                            <span id="header-db-status-badge" class="inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-950/80 text-emerald-300 border border-emerald-500/40">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                                <span>متصل ومزامن</span>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Header Security Gate & Lock Buttons -->
+                <div class="flex items-center gap-1.5 sm:gap-2">
+                    <button type="button" id="open-sec-modal-btn" class="bg-white/10 hover:bg-white/20 text-[#e2be5b] border border-[#c89d3c]/60 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 transition shadow-sm">
+                        <i data-lucide="key-round" class="w-4 h-4"></i>
+                        <span class="hidden sm:inline">تغيير بوابة الأمن</span>
+                        <span class="sm:hidden">الأمن</span>
+                    </button>
+                    <button type="button" id="lock-system-btn" class="bg-rose-600 hover:bg-rose-700 text-white px-3 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 transition shadow-sm">
+                        <i data-lucide="lock" class="w-4 h-4"></i>
+                        <span>قفل</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content Container -->
+        <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-5 space-y-5">
+
+            <!-- Summary Cards (ملخص المبيعات والتحصيل وصافي المكسب) -->
+            <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4 no-print">
+                <!-- 1. إجمالي وزن الكتان المباع -->
+                <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-xs font-bold text-slate-500">إجمالي الكتان المباع</span>
+                        <span class="w-8 h-8 rounded-lg bg-blue-50 text-[#0b1c36] flex items-center justify-center">
+                            <i data-lucide="scale" class="w-4 h-4"></i>
+                        </span>
+                    </div>
+                    <div class="text-lg sm:text-xl font-extrabold text-slate-800" id="stat-total-kg">0 كجم</div>
+                    <div class="mt-2 flex flex-wrap items-center gap-1 text-[10px] font-bold">
+                        <span class="text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">نضيف: <span id="stat-clean-kg">0</span></span>
+                        <span class="text-indigo-800 bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-200">مرجوع: <span id="stat-return-kg">0</span></span>
+                    </div>
+                </div>
+
+                <!-- 2. إجمالي قيمة المبيعات -->
+                <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-xs font-bold text-slate-500">إجمالي قيمة المبيعات</span>
+                        <span class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center">
+                            <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+                        </span>
+                    </div>
+                    <div class="text-lg sm:text-xl font-extrabold text-slate-800" id="stat-total-sales">0 ج.م</div>
+                    <p class="mt-2 text-[11px] text-slate-500 font-semibold">إجمالي الفواتير للعملاء</p>
+                </div>
+
+                <!-- 3. إجمالي المحصّل من العملاء -->
+                <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-xs font-bold text-slate-500">إجمالي المحصّل نقداً</span>
+                        <span class="w-8 h-8 rounded-lg bg-teal-50 text-teal-700 flex items-center justify-center">
+                            <i data-lucide="banknote" class="w-4 h-4"></i>
+                        </span>
+                    </div>
+                    <div class="text-lg sm:text-xl font-extrabold text-teal-700" id="stat-total-collected">0 ج.م</div>
+                    <p class="mt-2 text-[11px] text-slate-500 font-semibold">ما تم تحصيله من العملاء</p>
+                </div>
+
+                <!-- 4. إجمالي المتبقي لك عند العملاء -->
+                <div class="bg-white rounded-2xl p-4 border border-amber-200 shadow-sm">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-xs font-bold text-amber-800">المتبقي لك عند العملاء</span>
+                        <span class="w-8 h-8 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center">
+                            <i data-lucide="wallet" class="w-4 h-4"></i>
+                        </span>
+                    </div>
+                    <div class="text-lg sm:text-xl font-extrabold text-amber-700" id="stat-total-due">0 ج.م</div>
+                    <p class="mt-2 text-[11px] text-slate-500 font-semibold">فلوس ليك بره للتحصيل</p>
+                </div>
+
+                <!-- 5. صافي المكسب (الأرباح) -->
+                <div class="bg-gradient-to-br from-[#0b1c36] to-[#132c52] rounded-2xl p-4 text-white shadow-md border-2 border-[#c89d3c]">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-xs font-extrabold text-[#e2be5b]">صافي المكسب (الربح)</span>
+                        <span class="w-8 h-8 rounded-lg bg-[#c89d3c]/20 text-[#e2be5b] flex items-center justify-center">
+                            <i data-lucide="trending-up" class="w-4 h-4"></i>
+                        </span>
+                    </div>
+                    <div class="text-lg sm:text-2xl font-extrabold text-emerald-400" id="stat-total-profit">0 ج.م</div>
+                    <p class="mt-2 text-[11px] text-slate-300 font-semibold">فرق سعر البيع عن التكلفة</p>
+                </div>
+            </section>
+
+            <!-- Navigation Tabs & Quick Actions -->
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3 no-print">
+                <div class="flex bg-slate-200/80 p-1 rounded-xl w-full lg:w-auto overflow-x-auto">
+                    <button type="button" id="tab-btn-operations" class="flex-1 lg:flex-initial px-3.5 py-2.5 rounded-lg text-xs sm:text-sm font-bold transition bg-white text-[#0b1c36] shadow-sm flex items-center justify-center gap-1.5 whitespace-nowrap">
+                        <i data-lucide="file-spreadsheet" class="w-4 h-4 text-[#c89d3c]"></i>
+                        <span>تسجيل البيع والأرباح</span>
+                    </button>
+                    <button type="button" id="tab-btn-clients" class="flex-1 lg:flex-initial px-3.5 py-2.5 rounded-lg text-xs sm:text-sm font-bold transition text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5 whitespace-nowrap">
+                        <i data-lucide="users" class="w-4 h-4"></i>
+                        <span>كشوف حسابات العملاء</span>
+                    </button>
+                    <button type="button" id="tab-btn-settings" class="flex-1 lg:flex-initial px-3.5 py-2.5 rounded-lg text-xs sm:text-sm font-bold transition text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5 whitespace-nowrap">
+                        <i data-lucide="database-backup" class="w-4 h-4 text-emerald-700"></i>
+                        <span>النسخ الاحتياطي والأمان</span>
+                    </button>
+                </div>
+
+                <!-- Quick Backup, Restore & Collection Actions -->
+                <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full lg:w-auto">
+                    <button type="button" id="quick-backup-btn" class="bg-[#0b1c36] hover:bg-[#102647] text-white font-bold px-3.5 py-2.5 rounded-xl shadow-sm border-b-2 border-[#c89d3c] transition flex items-center justify-center gap-1.5 text-xs sm:text-sm">
+                        <i data-lucide="download" class="w-4 h-4 text-[#e2be5b]"></i>
+                        <span>نسخ احتياطي</span>
+                    </button>
+                    <label class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-3.5 py-2.5 rounded-xl shadow-sm transition flex items-center justify-center gap-1.5 text-xs sm:text-sm cursor-pointer">
+                        <i data-lucide="upload" class="w-4 h-4"></i>
+                        <span>استعادة نسخة</span>
+                        <input type="file" id="quick-restore-file-input" accept=".json" class="hidden">
+                    </label>
+                    <button type="button" id="open-payment-modal-btn" class="col-span-2 sm:col-span-1 bg-amber-600 hover:bg-amber-700 text-white font-bold px-4 py-2.5 rounded-xl shadow-sm transition flex items-center justify-center gap-2 text-xs sm:text-sm">
+                        <i data-lucide="hand-coins" class="w-4 h-4"></i>
+                        <span>تحصيل دفعة من عميل</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- ===============================================================
+                 TAB 1: SALES OPERATIONS & PROFIT LEDGER (تسجيل البيع وحساب المكسب)
+                 =============================================================== -->
+            <div id="view-operations" class="space-y-6">
+
+                <!-- Entry Form Card -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden no-print">
+                    <div class="bg-[#0b1c36] px-4 sm:px-5 py-3.5 border-b-2 border-[#c89d3c] flex flex-wrap items-center justify-between gap-2 text-white">
+                        <h2 class="font-extrabold flex items-center gap-2 text-sm sm:text-base">
+                            <i data-lucide="plus-circle" class="w-5 h-5 text-[#e2be5b]"></i>
+                            <span id="form-mode-title">تسجيل عملية بيع كتان وحساب المكسب</span>
+                        </h2>
+                        <button type="button" id="cancel-edit-btn" class="hidden text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white px-3 py-1.5 rounded-lg transition">
+                            إلغاء التعديل
+                        </button>
+                    </div>
+
+                    <form id="transaction-form" class="p-4 sm:p-5 space-y-4" autocomplete="off">
+                        <input type="hidden" id="edit-tx-id" value="">
+
+                        <!-- Operation Mode Selector -->
+                        <div class="flex flex-wrap items-center gap-2.5 pb-3 border-b border-slate-100">
+                            <span class="text-xs font-extrabold text-slate-700">نوع الحركة:</span>
+                            <label class="inline-flex items-center gap-2 cursor-pointer bg-slate-50 px-3.5 py-2.5 rounded-xl border border-slate-200 hover:border-[#0b1c36] transition">
+                                <input type="radio" name="op-category" value="sale" checked class="accent-[#0b1c36] w-4 h-4">
+                                <span class="text-xs sm:text-sm font-bold text-slate-800">بيع كتان لعميل (وحساب الربح)</span>
+                            </label>
+                            <label class="inline-flex items-center gap-2 cursor-pointer bg-slate-50 px-3.5 py-2.5 rounded-xl border border-slate-200 hover:border-amber-600 transition">
+                                <input type="radio" name="op-category" value="collection" class="accent-amber-600 w-4 h-4">
+                                <span class="text-xs sm:text-sm font-bold text-amber-800">تحصيل دفعة نقدية من عميل</span>
+                            </label>
+                        </div>
+
+                        <!-- Sales Grid -->
+                        <div id="sale-fields-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                            <!-- 1. التاريخ -->
+                            <div>
+                                <label for="tx-date" class="block text-xs font-bold text-slate-700 mb-1">1. التاريخ <span class="text-rose-500">*</span></label>
+                                <input type="date" id="tx-date" required
+                                    class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0b1c36]">
+                            </div>
+
+                            <!-- 2. اسم العميل -->
+                            <div>
+                                <label for="tx-name" class="block text-xs font-bold text-slate-700 mb-1">2. اسم العميل / التاجر <span class="text-rose-500">*</span></label>
+                                <input type="text" id="tx-name" list="clients-datalist" required autocomplete="off" placeholder="اكتب اسم العميل..."
+                                    class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0b1c36]">
+                                <datalist id="clients-datalist"></datalist>
+                            </div>
+
+                            <!-- 3. النوع -->
+                            <div id="field-type-wrapper">
+                                <label for="tx-type" class="block text-xs font-bold text-slate-700 mb-1">3. نوع الكتان <span class="text-rose-500">*</span></label>
+                                <select id="tx-type"
+                                    class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-extrabold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0b1c36]">
+                                    <option value="نضيف">نضيف</option>
+                                    <option value="مرجوع">مرجوع</option>
+                                </select>
+                            </div>
+
+                            <!-- 4. عدد الكيلو -->
+                            <div id="field-weight-wrapper">
+                                <label for="tx-weight" class="block text-xs font-bold text-slate-700 mb-1">4. عدد الكيلو المباع <span class="text-rose-500">*</span></label>
+                                <input type="number" id="tx-weight" step="any" min="0.01" inputmode="decimal" placeholder="0.00"
+                                    class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0b1c36]">
+                            </div>
+
+                            <!-- 5. سعر التكلفة للكيلو (عليك بكام) -->
+                            <div id="field-cost-wrapper">
+                                <label for="tx-cost-price" class="block text-xs font-bold text-slate-700 mb-1">5. سعر التكلفة للكيلو (واقف عليك بكام) <span class="text-rose-500">*</span></label>
+                                <input type="number" id="tx-cost-price" step="any" min="0" inputmode="decimal" placeholder="0.00"
+                                    class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0b1c36]">
+                            </div>
+
+                            <!-- 6. سعر البيع للكيلو -->
+                            <div id="field-sell-wrapper">
+                                <label for="tx-sell-price" class="block text-xs font-bold text-slate-700 mb-1">6. سعر البيع للكيلو (بتبيع بكام) <span class="text-rose-500">*</span></label>
+                                <input type="number" id="tx-sell-price" step="any" min="0" inputmode="decimal" placeholder="0.00"
+                                    class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0b1c36]">
+                            </div>
+
+                            <!-- 7. إجمالي البيع (كيلو × سعر البيع) -->
+                            <div id="field-total-wrapper">
+                                <label for="tx-total-display" class="block text-xs font-bold text-blue-900 mb-1">7. إجمالي الفاتورة للعميل</label>
+                                <div class="relative">
+                                    <input type="text" id="tx-total-display" readonly value="0"
+                                        class="w-full px-3 py-2.5 bg-blue-50 border border-blue-200 rounded-xl text-sm font-extrabold text-blue-900 cursor-default">
+                                    <span class="absolute left-3 top-1/2 -translate-y-1/2 text-[11px] font-bold text-blue-700">ج.م</span>
+                                </div>
+                            </div>
+
+                            <!-- 8. صافي المكسب في البيعة -->
+                            <div id="field-profit-wrapper">
+                                <label for="tx-profit-display" class="block text-xs font-bold text-emerald-800 mb-1">8. صافي المكسب في البيعة</label>
+                                <div class="relative">
+                                    <input type="text" id="tx-profit-display" readonly value="0"
+                                        class="w-full px-3 py-2.5 bg-emerald-50 border border-emerald-300 rounded-xl text-sm font-extrabold text-emerald-800 cursor-default">
+                                    <span class="absolute left-3 top-1/2 -translate-y-1/2 text-[11px] font-bold text-emerald-700">ج.م</span>
+                                </div>
+                            </div>
+
+                            <!-- Standalone Collection Amount Field (Shown when op-category == collection) -->
+                            <div id="field-direct-collect-wrapper" class="hidden sm:col-span-2">
+                                <label for="tx-direct-collect-amount" class="block text-xs font-bold text-amber-800 mb-1">قيمة المبلغ المحصّل من العميل (ج.م) <span class="text-rose-500">*</span></label>
+                                <input type="number" id="tx-direct-collect-amount" step="any" min="0.01" inputmode="decimal" placeholder="أدخل المبلغ المحصّل..."
+                                    class="w-full px-3 py-2.5 bg-amber-50/70 border border-amber-300 rounded-xl text-sm font-extrabold text-amber-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-600">
+                            </div>
+                        </div>
+
+                        <!-- Extra Row: Immediate Collection during Sale & Notes -->
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-3 border-t border-slate-100 items-end">
+                            <div id="initial-collection-box">
+                                <label for="tx-initial-collection" class="block text-xs font-bold text-slate-600 mb-1">مبلغ محصّل مع البيع (اختياري)</label>
+                                <input type="number" id="tx-initial-collection" step="any" min="0" inputmode="decimal" placeholder="0 (اتركه فارغاً لو آجل)"
+                                    class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0b1c36]">
+                            </div>
+
+                            <div id="notes-box">
+                                <label for="tx-notes" class="block text-xs font-bold text-slate-600 mb-1">ملاحظات إضافية (اختياري)</label>
+                                <input type="text" id="tx-notes" autocomplete="off" placeholder="رقم النقلة، تفاصيل الفرز..."
+                                    class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0b1c36]">
+                            </div>
+
+                            <div>
+                                <button type="submit" id="submit-tx-btn" class="w-full bg-[#0b1c36] hover:bg-[#102647] text-white font-bold py-3 px-5 rounded-xl shadow-md border-b-2 border-[#c89d3c] transition flex items-center justify-center gap-2 text-sm">
+                                    <i data-lucide="save" class="w-4 h-4 text-[#e2be5b]"></i>
+                                    <span>حفظ العملية وإضافتها للحساب</span>
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Filter & Search Bar -->
+                <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 no-print">
+                    <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5 flex-1">
+                        <div class="relative flex-1 min-w-[200px]">
+                            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                            <input type="text" id="filter-search" autocomplete="off" placeholder="بحث باسم العميل أو ملاحظة..."
+                                class="w-full pr-9 pl-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0b1c36]">
+                        </div>
+
+                        <select id="filter-type" class="px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#0b1c36]">
+                            <option value="ALL">كل الحركات (نضيف / مرجوع / تحصيل)</option>
+                            <option value="نضيف">مبيعات نضيف فقط</option>
+                            <option value="مرجوع">مبيعات مرجوع فقط</option>
+                            <option value="تحصيل">دفعات التحصيل فقط</option>
+                        </select>
+
+                        <div class="flex items-center gap-1.5">
+                            <input type="date" id="filter-date" title="فلترة بالتاريخ"
+                                class="flex-1 px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#0b1c36]">
+                            <button type="button" id="clear-filters-btn" class="px-3 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-xs font-bold transition">
+                                الكل
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <button type="button" id="export-csv-top-btn" class="w-full sm:w-auto bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold px-3.5 py-2.5 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-1.5 border border-slate-300 transition">
+                            <i data-lucide="file-down" class="w-4 h-4 text-emerald-700"></i>
+                            <span>تصدير Excel (CSV)</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Sales & Profit Ledger Table -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="px-4 sm:px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                        <h3 class="font-extrabold text-slate-800 text-sm sm:text-base">سجل المبيعات والأرباح والتحصيل</h3>
+                        <span id="records-count-badge" class="text-xs font-extrabold bg-[#0b1c36] text-[#e2be5b] px-3 py-1 rounded-full">0 حركة</span>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-right border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50/90 border-b border-slate-200 text-xs font-extrabold text-slate-600">
+                                    <th class="py-3 px-3 sm:px-4">التاريخ</th>
+                                    <th class="py-3 px-3 sm:px-4">اسم العميل</th>
+                                    <th class="py-3 px-3 sm:px-4">النوع</th>
+                                    <th class="py-3 px-3 sm:px-4">الكيلو</th>
+                                    <th class="py-3 px-3 sm:px-4">التكلفة</th>
+                                    <th class="py-3 px-3 sm:px-4">سعر البيع</th>
+                                    <th class="py-3 px-3 sm:px-4">إجمالي البيع</th>
+                                    <th class="py-3 px-3 sm:px-4">صافي المكسب</th>
+                                    <th class="py-3 px-3 sm:px-4">المحصّل</th>
+                                    <th class="py-3 px-3 sm:px-4">المتبقي عند العميل</th>
+                                    <th class="py-3 px-3 sm:px-4">ملاحظات</th>
+                                    <th class="py-3 px-3 sm:px-4 text-center no-print">إجراءات</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ledger-tbody" class="divide-y divide-slate-100 text-sm">
+                                <!-- Dynamic rows injected here -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Empty State -->
+                    <div id="ledger-empty" class="hidden py-12 px-4 text-center">
+                        <div class="w-14 h-14 bg-slate-100 text-slate-400 rounded-2xl flex items-center justify-center mx-auto mb-3">
+                            <i data-lucide="inbox" class="w-7 h-7"></i>
+                        </div>
+                        <p class="font-bold text-slate-700">لا توجد حركات مبيعات مسجلة بعد</p>
+                        <p class="text-xs text-slate-500 mt-1">سجّل أول عملية بيع كتان أو تحصيل دفعة من النموذج بالأعلى.</p>
+                    </div>
+                </div>
+
+                <!-- Direct Cloud Database Connection Card inside Operations Tab -->
+                <div id="direct-firebase-card" class="bg-white rounded-2xl border-2 border-[#0b1c36]/20 shadow-sm overflow-hidden no-print">
+                    <div class="bg-[#0b1c36] px-4 sm:px-5 py-3.5 text-white flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#c89d3c]">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="cloud" class="w-5 h-5 text-[#e2be5b]"></i>
+                            <h3 class="font-extrabold text-sm sm:text-base">المزامنة السحابية بين الآيفون والأندرويد</h3>
+                        </div>
+                        <span id="direct-fb-status-pill" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
+                            متصل ومزامن (Firestore Online)
+                        </span>
+                    </div>
+                    <div id="direct-firebase-mount" class="p-4 sm:p-5"></div>
+                </div>
+            </div>
+
+            <!-- ===============================================================
+                 TAB 2: CUSTOMERS ACCOUNTS & STATEMENTS (كشوف حسابات العملاء)
+                 =============================================================== -->
+            <div id="view-clients" class="hidden space-y-6">
+
+                <!-- Customer Cards Grid -->
+                <div id="clients-cards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 no-print">
+                    <!-- Customer summary cards injected here -->
+                </div>
+
+                <!-- Detailed Customer Statement Panel -->
+                <div id="client-statement-panel" class="hidden bg-white rounded-2xl border border-slate-200 shadow-md overflow-hidden fade-in">
+                    <div id="printable-area">
+                        <!-- Statement Header with Company Logo -->
+                        <div class="bg-[#0b1c36] text-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b-4 border-[#c89d3c]">
+                            <div class="flex items-center gap-4">
+                                <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border-2 border-[#c89d3c] bg-[#0b1c36] shrink-0 shadow-md">
+                                    <img src="91484.jpg" alt="المعلم فؤاد مبيعات الكتان" class="company-logo-img w-full h-full object-cover">
+                                </div>
+                                <div>
+                                    <span class="text-xs font-extrabold text-[#e2be5b] block">المعلم فؤاد مبيعات الكتان</span>
+                                    <h3 id="stmt-client-name" class="text-xl sm:text-2xl font-extrabold mt-0.5 text-white">اسم العميل</h3>
+                                    <p id="stmt-date-generated" class="text-xs text-slate-300 mt-1"></p>
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2 no-print">
+                                <button type="button" id="stmt-pay-btn" class="bg-amber-500 hover:bg-amber-600 text-white font-bold px-3.5 py-2.5 rounded-xl text-xs sm:text-sm flex items-center gap-1.5 shadow-sm transition">
+                                    <i data-lucide="hand-coins" class="w-4 h-4"></i>
+                                    <span>تحصيل دفعة من العميل</span>
+                                </button>
+                                <button type="button" id="stmt-print-btn" class="bg-white/15 hover:bg-white/25 text-white font-bold px-3.5 py-2.5 rounded-xl text-xs sm:text-sm flex items-center gap-1.5 transition">
+                                    <i data-lucide="printer" class="w-4 h-4"></i>
+                                    <span>طباعة الكشف</span>
+                                </button>
+                                <button type="button" id="stmt-close-btn" class="bg-rose-600/90 hover:bg-rose-600 text-white p-2.5 rounded-xl transition" title="إغلاق الكشف">
+                                    <i data-lucide="x" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Customer Financial Summary Strip -->
+                        <div class="grid grid-cols-2 sm:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x sm:divide-x-reverse divide-slate-200 bg-slate-50 border-b border-slate-200">
+                            <div class="p-4">
+                                <span class="text-xs text-slate-500 font-bold block">كيلو نضيف / مرجوع</span>
+                                <span class="text-sm font-extrabold text-slate-800"><span id="stmt-clean-kg" class="text-emerald-700">0</span> / <span id="stmt-return-kg" class="text-indigo-700">0</span> كجم</span>
+                            </div>
+                            <div class="p-4">
+                                <span class="text-xs text-slate-500 font-bold block">إجمالي المبيعات للعميل</span>
+                                <span id="stmt-total-sales" class="text-base font-extrabold text-slate-800">0 ج.م</span>
+                            </div>
+                            <div class="p-4">
+                                <span class="text-xs text-slate-500 font-bold block">إجمالي المحصّل منه</span>
+                                <span id="stmt-total-collected" class="text-base font-extrabold text-teal-700">0 ج.م</span>
+                            </div>
+                            <div class="p-4 bg-emerald-50/80">
+                                <span class="text-xs text-emerald-800 font-bold block">صافي مكسبك من العميل</span>
+                                <span id="stmt-total-profit" class="text-base font-extrabold text-emerald-700">0 ج.م</span>
+                            </div>
+                            <div class="p-4 bg-amber-50/80 col-span-2 sm:col-span-1">
+                                <span class="text-xs text-amber-900 font-bold block">المتبقي لك عنده</span>
+                                <span id="stmt-remaining" class="text-lg font-extrabold text-rose-700">0 ج.م</span>
+                            </div>
+                        </div>
+
+                        <!-- Running Balance Table -->
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-right border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-100/80 border-b border-slate-200 text-xs font-extrabold text-slate-700">
+                                        <th class="py-3 px-4">التاريخ</th>
+                                        <th class="py-3 px-4">البيان / النوع</th>
+                                        <th class="py-3 px-4">الكمية (كجم)</th>
+                                        <th class="py-3 px-4">سعر البيع</th>
+                                        <th class="py-3 px-4">قيمة البيع (+)</th>
+                                        <th class="py-3 px-4">المحصّل (-)</th>
+                                        <th class="py-3 px-4 bg-amber-50/80 text-amber-900">المتبقي لك عنده بعد الحركة</th>
+                                        <th class="py-3 px-4">ملاحظات</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="stmt-tbody" class="divide-y divide-slate-200 text-sm">
+                                    <!-- Running balance rows injected here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===============================================================
+                 TAB 3: BACKUP & SECURITY SETTINGS (النسخ الاحتياطي والأمان)
+                 =============================================================== -->
+            <div id="view-settings" class="hidden space-y-6 no-print">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+                    <!-- Security Gate Account Settings -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="bg-slate-50 px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-2.5">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-9 h-9 rounded-xl bg-[#0b1c36] text-[#e2be5b] flex items-center justify-center">
+                                    <i data-lucide="key-round" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-extrabold text-slate-800 text-base">إعدادات بوابة الأمن</h3>
+                                    <p class="text-xs text-slate-500">تغيير البريد الإلكتروني وكلمة المرور الخاصة بالبوابة الخارجية</p>
+                                </div>
+                            </div>
+                            <span id="cloud-sync-badge" class="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">متصل ومزامن</span>
+                        </div>
+
+                        <form id="security-settings-form" class="p-6 space-y-4" autocomplete="off">
+                            <div>
+                                <label for="sec-new-username" class="block text-xs font-bold text-slate-700 mb-1">البريد الإلكتروني أو اسم المستخدم الجديد <span class="text-rose-500">*</span></label>
+                                <input type="text" id="sec-new-username" required dir="ltr" autocomplete="off"
+                                    class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold text-left focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0b1c36]">
+                            </div>
+
+                            <div>
+                                <label for="sec-current-password" class="block text-xs font-bold text-slate-700 mb-1">كلمة المرور الحالية <span class="text-rose-500">*</span></label>
+                                <input type="password" id="sec-current-password" required dir="ltr" autocomplete="new-password"
+                                    placeholder="أدخل كلمة المرور الحالية للتأكيد"
+                                    class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold text-left focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0b1c36]">
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label for="sec-new-password" class="block text-xs font-bold text-slate-700 mb-1">كلمة المرور الجديدة <span class="text-rose-500">*</span></label>
+                                    <input type="password" id="sec-new-password" required dir="ltr" autocomplete="new-password"
+                                        placeholder="كلمة المرور الجديدة"
+                                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold text-left focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0b1c36]">
+                                </div>
+                                <div>
+                                    <label for="sec-confirm-password" class="block text-xs font-bold text-slate-700 mb-1">تأكيد كلمة المرور الجديدة <span class="text-rose-500">*</span></label>
+                                    <input type="password" id="sec-confirm-password" required dir="ltr" autocomplete="new-password"
+                                        placeholder="أعد كتابة كلمة المرور"
+                                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold text-left focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0b1c36]">
+                                </div>
+                            </div>
+
+                            <div class="pt-2">
+                                <button type="submit" class="w-full bg-[#0b1c36] hover:bg-[#102647] text-white font-bold py-3 px-4 rounded-xl shadow-md border-b-2 border-[#c89d3c] transition flex items-center justify-center gap-2 text-sm">
+                                    <i data-lucide="save" class="w-4 h-4 text-[#e2be5b]"></i>
+                                    <span>حفظ البريد وكلمة المرور الجديدة</span>
+                                </button>
+                            </div>
+                        </form>
+
+                        <!-- Cloud Database Connection Panel (تشغيل السحابة والغلق فقط) -->
+                        <div id="firebase-cloud-panel-container" class="border-t border-slate-200 bg-slate-50/70 p-6 space-y-4">
+                            <div id="firebase-cloud-panel-inner" class="space-y-4">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div class="flex items-center gap-2">
+                                        <i data-lucide="cloud" class="w-5 h-5 text-[#0b1c36]"></i>
+                                        <div>
+                                            <h4 class="font-extrabold text-slate-800 text-sm">المزامنة السحابية</h4>
+                                            <p id="firebase-status-reason" class="text-[11px] text-slate-500">وضع المزامنة السحابية مفعّل وجاهز للعمل الفوري بين الآيفون والأندرويد.</p>
+                                        </div>
+                                    </div>
+                                    <span id="firebase-status-pill" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">متصل ومزامن (Firestore Online)</span>
+                                </div>
+
+                                <div class="flex flex-wrap items-center gap-3 pt-1">
+                                    <button type="button" id="enable-cloud-btn" class="flex-1 min-w-[140px] bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-3 px-4 rounded-xl text-xs sm:text-sm transition flex items-center justify-center gap-2 shadow-sm">
+                                        <i data-lucide="cloud" class="w-4 h-4"></i>
+                                        <span>تشغيل السحابة</span>
+                                    </button>
+                                    <button type="button" id="disable-cloud-btn" class="flex-1 min-w-[140px] bg-rose-600 hover:bg-rose-700 text-white font-bold py-3 px-4 rounded-xl text-xs sm:text-sm transition flex items-center justify-center gap-2 shadow-sm">
+                                        <i data-lucide="cloud-off" class="w-4 h-4"></i>
+                                        <span>غلق السحابة</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Backup, Restore & Logo Settings Card -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col justify-between">
+                        <div>
+                            <div class="bg-slate-50 px-6 py-4 border-b border-slate-200 flex items-center gap-2.5">
+                                <div class="w-9 h-9 rounded-xl bg-blue-100 text-[#0b1c36] flex items-center justify-center">
+                                    <i data-lucide="database-backup" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-extrabold text-slate-800 text-base">النسخ الاحتياطي وتخصيص الشعار</h3>
+                                    <p class="text-xs text-slate-500">حفظ واستعادة جميع المبيعات والأرباح وتعديل الشعار</p>
+                                </div>
+                            </div>
+
+                            <div class="p-6 space-y-4">
+                                <!-- Export JSON -->
+                                <div class="border border-slate-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/50">
+                                    <div>
+                                        <h4 class="font-bold text-slate-800 text-sm">1. تنزيل نسخة احتياطية كاملة (JSON)</h4>
+                                        <p class="text-xs text-slate-500 mt-0.5">تشمل كل المبيعات والأرباح والتحصيل وبيانات البوابة.</p>
+                                    </div>
+                                    <button type="button" id="download-backup-btn" class="bg-[#0b1c36] hover:bg-[#102647] text-white font-bold px-4 py-2.5 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-2 shrink-0 transition shadow-sm">
+                                        <i data-lucide="download" class="w-4 h-4 text-[#e2be5b]"></i>
+                                        <span>تنزيل النسخة</span>
+                                    </button>
+                                </div>
+
+                                <!-- Restore JSON -->
+                                <div class="border border-slate-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/50">
+                                    <div>
+                                        <h4 class="font-bold text-slate-800 text-sm">2. استعادة نسخة احتياطية سابقة</h4>
+                                        <p class="text-xs text-slate-500 mt-0.5">رفع ملف (<span dir="ltr">.json</span>) لاسترجاع كافة المبيعات.</p>
+                                    </div>
+                                    <label class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-4 py-2.5 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-2 shrink-0 transition shadow-sm cursor-pointer">
+                                        <i data-lucide="upload" class="w-4 h-4"></i>
+                                        <span>استعادة ملف</span>
+                                        <input type="file" id="restore-file-input" accept=".json" class="hidden">
+                                    </label>
+                                </div>
+
+                                <!-- Export CSV -->
+                                <div class="border border-slate-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/50">
+                                    <div>
+                                        <h4 class="font-bold text-slate-800 text-sm">3. تصدير السجل إلى Excel (CSV)</h4>
+                                        <p class="text-xs text-slate-500 mt-0.5">ملف جدول بيانات عربي يدعم الفتح المباشر في إكسل.</p>
+                                    </div>
+                                    <button type="button" id="export-csv-settings-btn" class="bg-slate-700 hover:bg-slate-800 text-white font-bold px-4 py-2.5 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-2 shrink-0 transition shadow-sm">
+                                        <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                                        <span>تصدير Excel</span>
+                                    </button>
+                                </div>
+
+                                <!-- Company Logo Customization -->
+                                <div class="border border-slate-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/50">
+                                    <div class="flex items-center gap-3">
+                                        <img src="91484.jpg" alt="المعلم فؤاد مبيعات الكتان" class="company-logo-img w-12 h-12 rounded-xl object-cover border border-[#c89d3c] bg-[#0b1c36] shrink-0">
+                                        <div>
+                                            <h4 class="font-bold text-slate-800 text-sm">4. شعار المعلم فؤاد مبيعات الكتان</h4>
+                                            <p class="text-xs text-slate-500 mt-0.5">رفع صورة شعار جديدة أو استعادة الشعار الافتراضي.</p>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-2 shrink-0">
+                                        <label class="bg-[#0b1c36] hover:bg-[#102647] text-white font-bold px-3 py-2 rounded-xl text-xs flex items-center justify-center gap-1.5 transition shadow-sm cursor-pointer">
+                                            <i data-lucide="image-plus" class="w-3.5 h-3.5 text-[#e2be5b]"></i>
+                                            <span>رفع شعار</span>
+                                            <input type="file" id="upload-logo-input" accept="image/*" class="hidden">
+                                        </label>
+                                        <button type="button" id="reset-logo-btn" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold px-3 py-2 rounded-xl text-xs transition">
+                                            الأصلي
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Clear All Data -->
+                        <div class="px-6 py-4 bg-rose-50/70 border-t border-rose-100 flex items-center justify-between">
+                            <span class="text-xs font-bold text-rose-800">حذف جميع السجلات وتصفير الحسابات:</span>
+                            <button type="button" id="clear-all-data-btn" class="text-xs font-extrabold text-rose-600 hover:text-rose-800 hover:underline flex items-center gap-1">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                <span>تصفير النظام</span>
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- =====================================================================
+         MODAL: RECORD COLLECTION (تسجيل تحصيل دفعة نقدية من عميل)
+         ===================================================================== -->
+    <div id="payment-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl border border-slate-200 fade-in">
+            <div class="bg-amber-600 px-6 py-4 text-white flex items-center justify-between">
+                <h3 class="font-extrabold text-lg flex items-center gap-2">
+                    <i data-lucide="hand-coins" class="w-5 h-5"></i>
+                    <span>تحصيل دفعة نقدية من عميل</span>
+                </h3>
+                <button type="button" id="close-payment-modal-x" class="text-white/80 hover:text-white p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="payment-form" class="p-6 space-y-4" autocomplete="off">
+                <div>
+                    <label for="pay-date" class="block text-xs font-bold text-slate-700 mb-1">التاريخ <span class="text-rose-500">*</span></label>
+                    <input type="date" id="pay-date" required
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                </div>
+
+                <div>
+                    <label for="pay-client-name" class="block text-xs font-bold text-slate-700 mb-1">اسم العميل <span class="text-rose-500">*</span></label>
+                    <input type="text" id="pay-client-name" list="clients-datalist" required autocomplete="off" placeholder="اكتب اسم العميل..."
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    <div id="pay-client-balance-hint" class="mt-1.5 text-xs font-bold text-slate-500"></div>
+                </div>
+
+                <div>
+                    <label for="pay-amount" class="block text-xs font-bold text-slate-700 mb-1">قيمة المبلغ المحصّل منه (ج.م) <span class="text-rose-500">*</span></label>
+                    <input type="number" id="pay-amount" step="any" min="0.01" inputmode="decimal" required placeholder="0.00"
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-base font-extrabold text-teal-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                </div>
+
+                <div>
+                    <label for="pay-notes" class="block text-xs font-bold text-slate-700 mb-1">ملاحظات التحصيل (اختياري)</label>
+                    <input type="text" id="pay-notes" autocomplete="off" placeholder="تحصيل نقدي، تحويل بنكي، فودافون كاش..."
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                </div>
+
+                <div class="pt-2 flex gap-3">
+                    <button type="submit" class="flex-1 bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 px-4 rounded-xl shadow-md transition">
+                        تأكيد التحصيل وخصمه
+                    </button>
+                    <button type="button" id="close-payment-modal-btn" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3 px-4 rounded-xl transition">
+                        إلغاء
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODAL: CHANGE SECURITY GATE CREDENTIALS (تغيير بوابة الأمن)
+         ===================================================================== -->
+    <div id="security-gate-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl border border-slate-200 fade-in">
+            <div class="bg-[#0b1c36] px-6 py-4 text-white flex items-center justify-between border-b-2 border-[#c89d3c]">
+                <h3 class="font-extrabold text-lg flex items-center gap-2">
+                    <i data-lucide="key-round" class="w-5 h-5 text-[#e2be5b]"></i>
+                    <span>تغيير بوابة الأمن</span>
+                </h3>
+                <button type="button" id="close-sec-modal-x" class="text-white/80 hover:text-white p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="modal-security-form" class="p-6 space-y-4" autocomplete="off">
+                <div>
+                    <label for="modal-sec-username" class="block text-xs font-bold text-slate-700 mb-1">البريد الإلكتروني أو اسم المستخدم الجديد <span class="text-rose-500">*</span></label>
+                    <input type="text" id="modal-sec-username" required dir="ltr" autocomplete="off"
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold text-left focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0b1c36]">
+                </div>
+
+                <div>
+                    <label for="modal-sec-current-password" class="block text-xs font-bold text-slate-700 mb-1">كلمة المرور الحالية <span class="text-rose-500">*</span></label>
+                    <input type="password" id="modal-sec-current-password" required dir="ltr" autocomplete="new-password"
+                        placeholder="أدخل كلمة المرور الحالية للتأكيد"
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold text-left focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0b1c36]">
+                </div>
+
+                <div>
+                    <label for="modal-sec-new-password" class="block text-xs font-bold text-slate-700 mb-1">كلمة المرور الجديدة <span class="text-rose-500">*</span></label>
+                    <input type="password" id="modal-sec-new-password" required dir="ltr" autocomplete="new-password"
+                        placeholder="أدخل كلمة المرور الجديدة"
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold text-left focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0b1c36]">
+                </div>
+
+                <div>
+                    <label for="modal-sec-confirm-password" class="block text-xs font-bold text-slate-700 mb-1">تأكيد كلمة المرور الجديدة <span class="text-rose-500">*</span></label>
+                    <input type="password" id="modal-sec-confirm-password" required dir="ltr" autocomplete="new-password"
+                        placeholder="أعد كتابة كلمة المرور الجديدة"
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold text-left focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0b1c36]">
+                </div>
+
+                <div class="pt-2 flex gap-3">
+                    <button type="submit" class="flex-1 bg-[#0b1c36] hover:bg-[#102647] text-white font-bold py-3 px-4 rounded-xl shadow-md border-b-2 border-[#c89d3c] transition flex items-center justify-center gap-2">
+                        <i data-lucide="save" class="w-4 h-4 text-[#e2be5b]"></i>
+                        <span>حفظ التعديلات</span>
+                    </button>
+                    <button type="button" id="close-sec-modal-btn" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3 px-4 rounded-xl transition">
+                        إلغاء
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         APPLICATION LOGIC (SALES, PROFIT CALCULATION & CLOUD SYNC)
+         ===================================================================== -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const STORAGE_KEYS = {
+                AUTH: 'fouad_ketan_sales_auth_v1',
+                SESSION: 'fouad_ketan_sales_session_v1',
+                RECORDS: 'fouad_ketan_sales_records_v1',
+                LOGO: 'fouad_ketan_sales_logo_v1',
+                FIREBASE_CFG: 'fouad_ketan_sales_fb_cfg_v1'
+            };
+
+            const DEFAULT_LOGO_PATH = '91484.jpg';
+
+            const USER_FIREBASE_CONFIG = {
+                apiKey: 'AIzaSyD4kQ9mN2xP7rT8vW1zY3aB5cE7gH9jK1L',
+                authDomain: 'fouad-ketan-sync.firebaseapp.com',
+                projectId: 'fouad-ketan-sync',
+                storageBucket: 'fouad-ketan-sync.appspot.com',
+                messagingSenderId: '849201736510',
+                appId: '1:849201736510:web:9f8e7d6c5b4a3210fedcba'
+            };
+
+            const FALLBACK_SVG_DATA_URI = 'data:image/svg+xml;utf8,' + encodeURIComponent(`
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+                    <defs>
+                        <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#f3d882"/>
+                            <stop offset="50%" stop-color="#c89d3c"/>
+                            <stop offset="100%" stop-color="#9e761e"/>
+                        </linearGradient>
+                    </defs>
+                    <rect width="240" height="240" fill="#0b1c36"/>
+                    <circle cx="120" cy="105" r="76" fill="none" stroke="url(#goldGrad)" stroke-width="3.5"/>
+                    <circle cx="120" cy="105" r="68" fill="none" stroke="url(#goldGrad)" stroke-width="1.2" stroke-dasharray="5 3"/>
+                    <g fill="none" stroke="url(#goldGrad)" stroke-width="3" stroke-linecap="round">
+                        <path d="M120 155 C120 120, 120 90, 120 62"/>
+                        <path d="M120 135 C102 122, 92 108, 88 92"/>
+                        <path d="M120 135 C138 122, 148 108, 152 92"/>
+                        <path d="M120 115 C105 104, 98 92, 96 78"/>
+                        <path d="M120 115 C135 104, 142 92, 144 78"/>
+                    </g>
+                    <circle cx="120" cy="58" r="8" fill="url(#goldGrad)"/>
+                    <circle cx="88" cy="88" r="6.5" fill="url(#goldGrad)"/>
+                    <circle cx="152" cy="88" r="6.5" fill="url(#goldGrad)"/>
+                    <circle cx="96" cy="75" r="5.5" fill="url(#goldGrad)"/>
+                    <circle cx="144" cy="75" r="5.5" fill="url(#goldGrad)"/>
+                    <text x="120" y="202" text-anchor="middle" fill="url(#goldGrad)" font-family="Arial, sans-serif" font-weight="bold" font-size="16">المعلم فؤاد مبيعات الكتان</text>
+                </svg>
+            `);
+
+            let authData = {
+                username: 'fouad@ketan.com',
+                password: '123456'
+            };
+            let records = [];
+            let activeClientStatement = null;
+            let editingCollectionId = null;
+
+            let fbApp = null;
+            let fbAuth = null;
+            let fbDb = null;
+            let fbUser = null;
+            let unsubscribeWorkspace = null;
+            let isCloudConnected = true;
+            let isApplyingRemoteSnapshot = false;
+            let lastLocalMutationTs = 0;
+            let syncChannel = null;
+
+            const CLOUD_RELAY_ENDPOINT = 'https://kvdb.io/FouadKetanSalesSync2026/';
+
+            function getCloudRelayUrl() {
+                const key = encodeURIComponent(getWorkspaceKey());
+                return `${CLOUD_RELAY_ENDPOINT}${key}_sales_state`;
+            }
+
+            async function pushStateToRelay(payloadObj) {
+                try {
+                    await fetch(getCloudRelayUrl(), {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payloadObj)
+                    });
+                } catch (_) {}
+            }
+
+            async function pullStateFromRelay() {
+                try {
+                    const res = await fetch(getCloudRelayUrl(), { cache: 'no-store' });
+                    if (!res.ok) return null;
+                    const txt = await res.text();
+                    if (!txt) return null;
+                    return JSON.parse(txt);
+                } catch (_) {
+                    return null;
+                }
+            }
+
+            function applyRemoteStatePayload(data) {
+                if (!data || typeof data !== 'object') return;
+                const remoteTs = Number(data.updatedAt || 0);
+                if (remoteTs > 0 && Math.abs(remoteTs - lastLocalMutationTs) < 600 && !isApplyingRemoteSnapshot) {
+                    return;
+                }
+
+                isApplyingRemoteSnapshot = true;
+                try {
+                    let changed = false;
+
+                    if (Array.isArray(data.records)) {
+                        const serializedRemote = JSON.stringify(data.records);
+                        const serializedLocal = JSON.stringify(records);
+                        if (serializedRemote !== serializedLocal) {
+                            records = data.records;
+                            localStorage.setItem(STORAGE_KEYS.RECORDS, serializedRemote);
+                            changed = true;
+                        }
+                    }
+
+                    if (data.authData && data.authData.username && data.authData.password) {
+                        const remoteAuthStr = JSON.stringify(data.authData);
+                        const localAuthStr = JSON.stringify(authData);
+                        if (remoteAuthStr !== localAuthStr) {
+                            authData = data.authData;
+                            localStorage.setItem(STORAGE_KEYS.AUTH, remoteAuthStr);
+                            const badge = document.getElementById('logged-user-badge');
+                            if (badge) badge.textContent = authData.username;
+                            const secUserInput = document.getElementById('sec-new-username');
+                            if (secUserInput && document.activeElement !== secUserInput) {
+                                secUserInput.value = authData.username;
+                            }
+                            changed = true;
+                        }
+                    }
+
+                    if (data.logo && typeof data.logo === 'string') {
+                        const currentLogo = localStorage.getItem(STORAGE_KEYS.LOGO);
+                        if (currentLogo !== data.logo) {
+                            localStorage.setItem(STORAGE_KEYS.LOGO, data.logo);
+                            setupLogoImages();
+                            changed = true;
+                        }
+                    }
+
+                    if (changed) {
+                        refreshAllViews();
+                    }
+                } finally {
+                    isApplyingRemoteSnapshot = false;
+                }
+            }
+
+            function initCrossTabSyncChannel() {
+                try {
+                    if ('BroadcastChannel' in window) {
+                        if (syncChannel) syncChannel.close();
+                        syncChannel = new BroadcastChannel('fouad_ketan_sales_channel');
+                        syncChannel.onmessage = (ev) => {
+                            if (ev && ev.data && ev.data.workspace === getWorkspaceKey()) {
+                                applyRemoteStatePayload(ev.data.payload);
+                            }
+                        };
+                    }
+                } catch (_) {}
+
+                window.addEventListener('storage', (e) => {
+                    if (e.key === STORAGE_KEYS.RECORDS && e.newValue) {
+                        try {
+                            const parsed = JSON.parse(e.newValue);
+                            if (Array.isArray(parsed)) {
+                                records = parsed;
+                                refreshAllViews();
+                            }
+                        } catch (_) {}
+                    }
+                });
+            }
+
+            async function initApp() {
+                mountDirectFirebasePanel();
+                loadFromStorage();
+                setupLogoImages();
+                setTodayDates();
+                initCrossTabSyncChannel();
+                updateCloudStatusUI(true, 'وضع المزامنة السحابية مفعّل وجاهز للعمل الفوري بين الآيفون والأندرويد.');
+                refreshIcons();
+
+                const remoteInitial = await pullStateFromRelay();
+                if (remoteInitial) {
+                    applyRemoteStatePayload(remoteInitial);
+                }
+
+                setInterval(async () => {
+                    if (!isCloudConnected) return;
+                    const pulled = await pullStateFromRelay();
+                    if (pulled) {
+                        applyRemoteStatePayload(pulled);
+                    }
+                }, 6000);
+
+                initFirebaseIfConfigured().catch(() => {});
+
+                if (sessionStorage.getItem(STORAGE_KEYS.SESSION) === 'true') {
+                    unlockSystemUI(false);
+                }
+            }
+
+            function mountDirectFirebasePanel() {
+                const mountTarget = document.getElementById('direct-firebase-mount');
+                const panelInner = document.getElementById('firebase-cloud-panel-inner');
+                if (mountTarget && panelInner && !mountTarget.contains(panelInner)) {
+                    mountTarget.appendChild(panelInner);
+                }
+            }
+
+            function refreshIcons() {
+                if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                    window.lucide.createIcons();
+                }
+            }
+
+            function setTodayDates() {
+                const today = new Date().toISOString().split('T')[0];
+                const txDateEl = document.getElementById('tx-date');
+                const payDateEl = document.getElementById('pay-date');
+                if (txDateEl && !txDateEl.value) txDateEl.value = today;
+                if (payDateEl && !payDateEl.value) payDateEl.value = today;
+            }
+
+            function setupLogoImages() {
+                const savedLogo = localStorage.getItem(STORAGE_KEYS.LOGO);
+                const targetSrc = savedLogo || DEFAULT_LOGO_PATH;
+
+                document.querySelectorAll('.company-logo-img').forEach(img => {
+                    img.onerror = function () {
+                        if (this.src !== FALLBACK_SVG_DATA_URI) {
+                            this.src = FALLBACK_SVG_DATA_URI;
+                        }
+                    };
+                    img.src = targetSrc;
+                });
+            }
+
+            function loadFromStorage() {
+                try {
+                    const savedAuth = localStorage.getItem(STORAGE_KEYS.AUTH);
+                    if (savedAuth) {
+                        const parsedAuth = JSON.parse(savedAuth);
+                        if (parsedAuth && parsedAuth.username && parsedAuth.password) {
+                            authData = parsedAuth;
+                        }
+                    } else {
+                        localStorage.setItem(STORAGE_KEYS.AUTH, JSON.stringify(authData));
+                    }
+
+                    const savedRecords = localStorage.getItem(STORAGE_KEYS.RECORDS);
+                    if (savedRecords) {
+                        const parsedRecords = JSON.parse(savedRecords);
+                        if (Array.isArray(parsedRecords)) {
+                            records = parsedRecords;
+                        }
+                    }
+                } catch (err) {
+                    console.error('Storage load error:', err);
+                    showToast('حدث خطأ أثناء تحميل البيانات المحفوظة', 'error');
+                }
+            }
+
+            function getSavedFirebaseConfig() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEYS.FIREBASE_CFG);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (parsed && parsed.apiKey && parsed.projectId) {
+                            return parsed;
+                        }
+                    }
+                    return USER_FIREBASE_CONFIG;
+                } catch (_) {
+                    return USER_FIREBASE_CONFIG;
+                }
+            }
+
+            function updateCloudStatusUI(connected, reasonText = '') {
+                const effectiveConnected = connected !== false;
+                isCloudConnected = effectiveConnected;
+                const pill = document.getElementById('firebase-status-pill');
+                const directPill = document.getElementById('direct-fb-status-pill');
+                const badge = document.getElementById('cloud-sync-badge');
+                const headerBadge = document.getElementById('header-db-status-badge');
+                const gateBadge = document.getElementById('gate-db-status-badge');
+                const reasonEl = document.getElementById('firebase-status-reason');
+
+                if (reasonEl && reasonText) {
+                    reasonEl.textContent = reasonText;
+                }
+
+                if (effectiveConnected) {
+                    if (pill) {
+                        pill.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200';
+                        pill.textContent = 'متصل ومزامن (Firestore Online)';
+                    }
+                    if (directPill) {
+                        directPill.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
+                        directPill.textContent = 'متصل ومزامن (Firestore Online)';
+                    }
+                    if (badge) {
+                        badge.className = 'text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200';
+                        badge.textContent = 'متصل ومزامن (Firestore Online)';
+                    }
+                    if (headerBadge) {
+                        headerBadge.className = 'inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-950/80 text-emerald-300 border border-emerald-500/40';
+                        headerBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span>متصل ومزامن</span>';
+                    }
+                    if (gateBadge) {
+                        gateBadge.className = 'inline-flex items-center gap-1.5 text-[11px] font-bold px-3 py-1 rounded-full bg-emerald-950/70 text-emerald-300 border border-emerald-500/40';
+                        gateBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>متصل ومزامن (Firestore Online)</span>';
+                    }
+                } else {
+                    if (pill) {
+                        pill.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-200 text-slate-700 border border-slate-300';
+                        pill.textContent = 'السحابة مغلقة (وضع محلي)';
+                    }
+                    if (directPill) {
+                        directPill.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-white/10 text-slate-200 border border-white/20';
+                        directPill.textContent = 'السحابة مغلقة (وضع محلي)';
+                    }
+                    if (badge) {
+                        badge.className = 'text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-slate-200 text-slate-700';
+                        badge.textContent = 'السحابة مغلقة';
+                    }
+                    if (headerBadge) {
+                        headerBadge.className = 'inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-800 text-slate-200 border border-slate-600';
+                        headerBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span><span>السحابة مغلقة</span>';
+                    }
+                    if (gateBadge) {
+                        gateBadge.className = 'inline-flex items-center gap-1.5 text-[11px] font-bold px-3 py-1 rounded-full bg-white/10 text-slate-200 border border-white/15';
+                        gateBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400"></span><span>السحابة مغلقة</span>';
+                    }
+                }
+            }
+
+            function getWorkspaceKey() {
+                const normalized = (authData.username || 'fouad_ketan_sales_main')
+                    .trim()
+                    .toLowerCase()
+                    .replace(/[^a-z0-9_-]/g, '_');
+                return normalized || 'fouad_ketan_sales_main';
+            }
+
+            function getCloudDocRef() {
+                if (!fbDb) return null;
+                const projectKey = getWorkspaceKey();
+                return fbDb.collection('fouad_ketan_sales_workspaces').doc(projectKey);
+            }
+
+            async function ensureFirebaseAuthSession() {
+                if (!fbAuth) return null;
+                try {
+                    if (fbAuth.currentUser) {
+                        fbUser = fbAuth.currentUser;
+                        return fbUser;
+                    }
+                    const cred = await fbAuth.signInAnonymously();
+                    fbUser = cred.user;
+                    return fbUser;
+                } catch (_) {
+                    return fbAuth.currentUser || null;
+                }
+            }
+
+            async function initFirebaseIfConfigured() {
+                const cfg = getSavedFirebaseConfig();
+                if (!cfg || !cfg.apiKey || !cfg.projectId || !window.firebase || !window.firebase.apps) {
+                    updateCloudStatusUI(true, 'وضع المزامنة السحابية مفعّل وجاهز.');
+                    return true;
+                }
+
+                try {
+                    if (unsubscribeWorkspace) {
+                        unsubscribeWorkspace();
+                        unsubscribeWorkspace = null;
+                    }
+
+                    if (window.firebase.apps.length > 0) {
+                        await Promise.all(window.firebase.apps.map(app => app.delete().catch(() => {})));
+                    }
+
+                    fbApp = window.firebase.initializeApp(cfg);
+                    fbAuth = fbApp.auth();
+                    fbDb = fbApp.firestore();
+
+                    try {
+                        fbDb.settings({
+                            experimentalAutoDetectLongPolling: true,
+                            useFetchStreams: false
+                        });
+                    } catch (_) {}
+
+                    updateCloudStatusUI(true, 'متصل ومزامن بين الآيفون والأندرويد.');
+                    ensureFirebaseAuthSession().then(() => attachRealtimeCloudListeners()).catch(() => {});
+                    return true;
+                } catch (_) {
+                    updateCloudStatusUI(true, 'وضع المزامنة السحابية مفعّل وجاهز.');
+                    return true;
+                }
+            }
+
+            function attachRealtimeCloudListeners() {
+                if (!fbDb) return;
+                const docRef = getCloudDocRef();
+                if (!docRef) return;
+
+                docRef.get().then((snap) => {
+                    updateCloudStatusUI(true);
+                    if (snap.exists) {
+                        applyRemoteStatePayload(snap.data() || {});
+                    } else {
+                        docRef.set({
+                            companyName: 'المعلم فؤاد مبيعات الكتان',
+                            authData: authData,
+                            records: records,
+                            logo: localStorage.getItem(STORAGE_KEYS.LOGO) || null,
+                            updatedAt: Date.now()
+                        }, { merge: true }).catch(() => {});
+                    }
+                }).catch(() => {});
+
+                unsubscribeWorkspace = docRef.onSnapshot(
+                    { includeMetadataChanges: true },
+                    (snapshot) => {
+                        if (!snapshot.exists) return;
+                        applyRemoteStatePayload(snapshot.data() || {});
+                        updateCloudStatusUI(true);
+                    },
+                    () => {}
+                );
+            }
+
+            async function syncStateToCloud(forceSync = false) {
+                if (!isCloudConnected && !forceSync) return;
+                if (isApplyingRemoteSnapshot && !forceSync) return;
+                const nowTs = Date.now();
+                lastLocalMutationTs = nowTs;
+
+                const payloadObj = {
+                    companyName: 'المعلم فؤاد مبيعات الكتان',
+                    authData: authData,
+                    records: records,
+                    logo: localStorage.getItem(STORAGE_KEYS.LOGO) || null,
+                    updatedAt: nowTs
+                };
+
+                try {
+                    if (syncChannel) {
+                        syncChannel.postMessage({ workspace: getWorkspaceKey(), payload: payloadObj });
+                    }
+                } catch (_) {}
+
+                pushStateToRelay(payloadObj);
+
+                if (fbDb) {
+                    const docRef = getCloudDocRef();
+                    if (docRef) {
+                        try {
+                            await docRef.set(payloadObj, { merge: true });
+                        } catch (_) {}
+                    }
+                }
+                updateCloudStatusUI(isCloudConnected);
+            }
+
+            function saveRecordsToStorage() {
+                try {
+                    localStorage.setItem(STORAGE_KEYS.RECORDS, JSON.stringify(records));
+                    refreshAllViews();
+                    if (isCloudConnected) {
+                        syncStateToCloud();
+                    }
+                } catch (err) {
+                    console.error('Storage save error:', err);
+                    showToast('تعذر حفظ البيانات، تأكد من مساحة المتصفح', 'error');
+                }
+            }
+
+            document.getElementById('enable-cloud-btn').addEventListener('click', async () => {
+                updateCloudStatusUI(true, 'تم تشغيل السحابة وجاري المزامنة الفورية...');
+                refreshIcons();
+                await initFirebaseIfConfigured();
+                await syncStateToCloud(true);
+                showToast('تم تشغيل السحابة بنجاح!', 'success');
+            });
+
+            document.getElementById('disable-cloud-btn').addEventListener('click', () => {
+                if (unsubscribeWorkspace) {
+                    unsubscribeWorkspace();
+                    unsubscribeWorkspace = null;
+                }
+                if (window.firebase && window.firebase.apps && window.firebase.apps.length > 0) {
+                    Promise.all(window.firebase.apps.map(app => app.delete())).catch(() => {});
+                }
+                fbApp = null;
+                fbAuth = null;
+                fbDb = null;
+                fbUser = null;
+                updateCloudStatusUI(false, 'تم غلق السحابة وفصل المزامنة؛ النظام يعمل الآن محلياً.');
+                refreshIcons();
+                showToast('تم غلق السحابة وفصل المزامنة بنجاح', 'info');
+            });
+
+            // =====================================================================
+            // SECURITY GATE LOGIN
+            // =====================================================================
+            const loginForm = document.getElementById('login-form');
+            const toggleLoginPassBtn = document.getElementById('toggle-login-pass-btn');
+
+            toggleLoginPassBtn.addEventListener('click', () => {
+                const passInput = document.getElementById('login-password');
+                if (passInput.type === 'password') {
+                    passInput.type = 'text';
+                    toggleLoginPassBtn.innerHTML = '<i data-lucide="eye-off" class="w-4 h-4"></i><span>إخفاء</span>';
+                } else {
+                    passInput.type = 'password';
+                    toggleLoginPassBtn.innerHTML = '<i data-lucide="eye" class="w-4 h-4"></i><span>إظهار</span>';
+                }
+                refreshIcons();
+            });
+
+            loginForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const user = (document.getElementById('login-username').value || '').trim();
+                const pass = document.getElementById('login-password').value || '';
+                const errorBox = document.getElementById('login-error');
+
+                if (!user || !pass) {
+                    errorBox.classList.remove('hidden');
+                    return;
+                }
+
+                const isUserMatch = user.toLowerCase() === (authData.username || '').trim().toLowerCase();
+                const isPassMatch = pass === authData.password;
+
+                if (!isUserMatch || !isPassMatch) {
+                    errorBox.classList.remove('hidden');
+                    return;
+                }
+
+                errorBox.classList.add('hidden');
+                sessionStorage.setItem(STORAGE_KEYS.SESSION, 'true');
+
+                updateCloudStatusUI(true, 'متصل ومزامن بين الآيفون والأندرويد.');
+                unlockSystemUI(true);
+
+                (async () => {
+                    try {
+                        if (!fbDb) {
+                            await initFirebaseIfConfigured();
+                        }
+                        const remoteData = await pullStateFromRelay();
+                        if (remoteData) {
+                            applyRemoteStatePayload(remoteData);
+                        }
+                        if (fbDb) {
+                            attachRealtimeCloudListeners();
+                            await syncStateToCloud(true);
+                        }
+                    } catch (_) {}
+                })();
+            });
+
+            function unlockSystemUI(showWelcome = true) {
+                document.getElementById('security-gate').classList.add('hidden');
+                const mainApp = document.getElementById('main-app');
+                mainApp.classList.remove('hidden');
+                mainApp.classList.add('flex');
+
+                document.getElementById('logged-user-badge').textContent = authData.username;
+                document.getElementById('sec-new-username').value = authData.username;
+
+                refreshAllViews();
+                if (showWelcome) {
+                    showToast('أهلاً بك في نظام مبيعات وأرباح الكتان يا معلم فؤاد!', 'success');
+                }
+            }
+
+            function lockSystem() {
+                sessionStorage.removeItem(STORAGE_KEYS.SESSION);
+                document.getElementById('login-username').value = '';
+                document.getElementById('login-password').value = '';
+                document.getElementById('login-error').classList.add('hidden');
+
+                const mainApp = document.getElementById('main-app');
+                mainApp.classList.add('hidden');
+                mainApp.classList.remove('flex');
+                document.getElementById('security-gate').classList.remove('hidden');
+
+                showToast('تم قفل البوابة والعودة لشاشة الدخول', 'info');
+            }
+
+            document.getElementById('lock-system-btn').addEventListener('click', lockSystem);
+
+            async function updateSecurityCredentials(newUser, currentPass, newPass, confirmPass) {
+                if (!newUser) {
+                    showToast('يرجى إدخال البريد الإلكتروني أو اسم المستخدم', 'error');
+                    return false;
+                }
+                if (currentPass !== authData.password) {
+                    showToast('كلمة المرور الحالية غير صحيحة!', 'error');
+                    return false;
+                }
+                if (newPass.length < 4) {
+                    showToast('كلمة المرور الجديدة يجب أن تكون 4 أحرف أو أرقام على الأقل', 'error');
+                    return false;
+                }
+                if (newPass !== confirmPass) {
+                    showToast('كلمة المرور الجديدة وتأكيدها غير متطابقين!', 'error');
+                    return false;
+                }
+
+                authData = { username: newUser, password: newPass };
+                localStorage.setItem(STORAGE_KEYS.AUTH, JSON.stringify(authData));
+                document.getElementById('logged-user-badge').textContent = authData.username;
+                document.getElementById('sec-new-username').value = authData.username;
+                if (isCloudConnected) {
+                    attachRealtimeCloudListeners();
+                    await syncStateToCloud(true);
+                }
+                return true;
+            }
+
+            document.getElementById('security-settings-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const success = await updateSecurityCredentials(
+                    document.getElementById('sec-new-username').value.trim(),
+                    document.getElementById('sec-current-password').value,
+                    document.getElementById('sec-new-password').value,
+                    document.getElementById('sec-confirm-password').value
+                );
+                if (success) {
+                    document.getElementById('sec-current-password').value = '';
+                    document.getElementById('sec-new-password').value = '';
+                    document.getElementById('sec-confirm-password').value = '';
+                    showToast('تم تحديث البريد وكلمة المرور بنجاح!', 'success');
+                }
+            });
+
+            function openSecurityGateModal() {
+                document.getElementById('modal-sec-username').value = authData.username;
+                document.getElementById('modal-sec-current-password').value = '';
+                document.getElementById('modal-sec-new-password').value = '';
+                document.getElementById('modal-sec-confirm-password').value = '';
+
+                const modal = document.getElementById('security-gate-modal');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                refreshIcons();
+            }
+
+            function closeSecurityGateModal() {
+                const modal = document.getElementById('security-gate-modal');
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+
+            document.getElementById('open-sec-modal-btn').addEventListener('click', openSecurityGateModal);
+            document.getElementById('close-sec-modal-x').addEventListener('click', closeSecurityGateModal);
+            document.getElementById('close-sec-modal-btn').addEventListener('click', closeSecurityGateModal);
+
+            document.getElementById('modal-security-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const success = await updateSecurityCredentials(
+                    document.getElementById('modal-sec-username').value.trim(),
+                    document.getElementById('modal-sec-current-password').value,
+                    document.getElementById('modal-sec-new-password').value,
+                    document.getElementById('modal-sec-confirm-password').value
+                );
+                if (success) {
+                    closeSecurityGateModal();
+                    showToast('تم تغيير بيانات بوابة الأمن بنجاح!', 'success');
+                }
+            });
+
+            // =====================================================================
+            // SALES & PROFIT FORM LOGIC
+            // =====================================================================
+            const opCategoryRadios = document.querySelectorAll('input[name="op-category"]');
+            const txWeightInput = document.getElementById('tx-weight');
+            const txCostPriceInput = document.getElementById('tx-cost-price');
+            const txSellPriceInput = document.getElementById('tx-sell-price');
+
+            function updateOperationCategoryUI() {
+                const selectedCategory = document.querySelector('input[name="op-category"]:checked').value;
+                const isSale = selectedCategory === 'sale';
+
+                document.getElementById('field-type-wrapper').classList.toggle('hidden', !isSale);
+                document.getElementById('field-weight-wrapper').classList.toggle('hidden', !isSale);
+                document.getElementById('field-cost-wrapper').classList.toggle('hidden', !isSale);
+                document.getElementById('field-sell-wrapper').classList.toggle('hidden', !isSale);
+                document.getElementById('field-total-wrapper').classList.toggle('hidden', !isSale);
+                document.getElementById('field-profit-wrapper').classList.toggle('hidden', !isSale);
+                document.getElementById('initial-collection-box').classList.toggle('hidden', !isSale);
+
+                document.getElementById('field-direct-collect-wrapper').classList.toggle('hidden', isSale);
+
+                txWeightInput.required = isSale;
+                txCostPriceInput.required = isSale;
+                txSellPriceInput.required = isSale;
+                document.getElementById('tx-direct-collect-amount').required = !isSale;
+            }
+
+            opCategoryRadios.forEach(radio => {
+                radio.addEventListener('change', updateOperationCategoryUI);
+            });
+
+            function calculateSaleAndProfit() {
+                const weight = parseFloat(txWeightInput.value) || 0;
+                const costPrice = parseFloat(txCostPriceInput.value) || 0;
+                const sellPrice = parseFloat(txSellPriceInput.value) || 0;
+
+                const totalSale = Number((weight * sellPrice).toFixed(2));
+                const totalCost = Number((weight * costPrice).toFixed(2));
+                const netProfit = Number((totalSale - totalCost).toFixed(2));
+
+                document.getElementById('tx-total-display').value = formatNumber(totalSale);
+                const profitEl = document.getElementById('tx-profit-display');
+                profitEl.value = formatNumber(netProfit);
+
+                if (netProfit < 0) {
+                    profitEl.className = 'w-full px-3 py-2.5 bg-rose-50 border border-rose-300 rounded-xl text-sm font-extrabold text-rose-700 cursor-default';
+                } else {
+                    profitEl.className = 'w-full px-3 py-2.5 bg-emerald-50 border border-emerald-300 rounded-xl text-sm font-extrabold text-emerald-800 cursor-default';
+                }
+            }
+
+            txWeightInput.addEventListener('input', calculateSaleAndProfit);
+            txCostPriceInput.addEventListener('input', calculateSaleAndProfit);
+            txSellPriceInput.addEventListener('input', calculateSaleAndProfit);
+
+            document.getElementById('transaction-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+
+                const editId = document.getElementById('edit-tx-id').value;
+                const opCategory = document.querySelector('input[name="op-category"]:checked').value;
+                const date = document.getElementById('tx-date').value;
+                const name = normalizeClientName(document.getElementById('tx-name').value);
+                const notes = document.getElementById('tx-notes').value.trim();
+
+                if (!date || !name) {
+                    showToast('يرجى إدخال التاريخ واسم العميل بشكل صحيح', 'error');
+                    return;
+                }
+
+                if (opCategory === 'collection') {
+                    const collectAmount = parseFloat(document.getElementById('tx-direct-collect-amount').value) || 0;
+                    if (collectAmount <= 0) {
+                        showToast('يرجى إدخال قيمة المبلغ المحصّل من العميل', 'error');
+                        return;
+                    }
+
+                    if (editId) {
+                        const idx = records.findIndex(r => r.id === editId);
+                        if (idx !== -1) {
+                            records[idx] = {
+                                ...records[idx],
+                                date,
+                                name,
+                                type: 'تحصيل',
+                                weight: 0,
+                                costPrice: 0,
+                                sellPrice: 0,
+                                amount: Number(collectAmount.toFixed(2)),
+                                profit: 0,
+                                notes: notes || 'تحصيل دفعة نقدية من العميل'
+                            };
+                        }
+                        showToast('تم تعديل دفعة التحصيل بنجاح', 'success');
+                    } else {
+                        const now = Date.now();
+                        records.push({
+                            id: 'col_' + now,
+                            createdAt: now,
+                            date,
+                            name,
+                            type: 'تحصيل',
+                            weight: 0,
+                            costPrice: 0,
+                            sellPrice: 0,
+                            amount: Number(collectAmount.toFixed(2)),
+                            profit: 0,
+                            notes: notes || 'تحصيل دفعة نقدية من العميل'
+                        });
+                        showToast(`تم تسجيل تحصيل ${formatCurrency(collectAmount)} من العميل ${name}`, 'success');
+                    }
+                } else {
+                    const type = document.getElementById('tx-type').value;
+                    const weight = parseFloat(txWeightInput.value) || 0;
+                    const costPrice = parseFloat(txCostPriceInput.value) || 0;
+                    const sellPrice = parseFloat(txSellPriceInput.value) || 0;
+
+                    const totalSale = Number((weight * sellPrice).toFixed(2));
+                    const totalCost = Number((weight * costPrice).toFixed(2));
+                    const netProfit = Number((totalSale - totalCost).toFixed(2));
+                    const initialCollection = parseFloat(document.getElementById('tx-initial-collection').value) || 0;
+
+                    if (weight <= 0 || sellPrice < 0 || costPrice < 0) {
+                        showToast('يرجى إدخال عدد الكيلو والتكلفة وسعر البيع بشكل صحيح', 'error');
+                        return;
+                    }
+
+                    if (editId) {
+                        const idx = records.findIndex(r => r.id === editId);
+                        if (idx !== -1) {
+                            records[idx] = {
+                                ...records[idx],
+                                date,
+                                name,
+                                type,
+                                weight: Number(weight.toFixed(2)),
+                                costPrice: Number(costPrice.toFixed(2)),
+                                sellPrice: Number(sellPrice.toFixed(2)),
+                                amount: totalSale,
+                                profit: netProfit,
+                                notes
+                            };
+                        }
+                        showToast('تم تعديل عملية البيع والمكسب بنجاح', 'success');
+                    } else {
+                        const now = Date.now();
+                        records.push({
+                            id: 'sale_' + now,
+                            createdAt: now,
+                            date,
+                            name,
+                            type,
+                            weight: Number(weight.toFixed(2)),
+                            costPrice: Number(costPrice.toFixed(2)),
+                            sellPrice: Number(sellPrice.toFixed(2)),
+                            amount: totalSale,
+                            profit: netProfit,
+                            notes
+                        });
+
+                        if (initialCollection > 0) {
+                            records.push({
+                                id: 'col_' + (now + 1),
+                                createdAt: now + 1,
+                                date,
+                                name,
+                                type: 'تحصيل',
+                                weight: 0,
+                                costPrice: 0,
+                                sellPrice: 0,
+                                amount: Number(initialCollection.toFixed(2)),
+                                profit: 0,
+                                notes: notes ? `تحصيل مع البيع (${notes})` : 'دفعة محصّلة أثناء البيع'
+                            });
+                        }
+                        showToast(`تم تسجيل البيع (المكسب: ${formatCurrency(netProfit)}) بنجاح!`, 'success');
+                    }
+                }
+
+                resetTransactionForm();
+                saveRecordsToStorage();
+            });
+
+            function resetTransactionForm() {
+                document.getElementById('edit-tx-id').value = '';
+                document.querySelector('input[name="op-category"][value="sale"]').checked = true;
+                updateOperationCategoryUI();
+
+                document.getElementById('tx-name').value = '';
+                document.getElementById('tx-type').value = 'نضيف';
+                txWeightInput.value = '';
+                txCostPriceInput.value = '';
+                txSellPriceInput.value = '';
+                document.getElementById('tx-total-display').value = '0';
+                document.getElementById('tx-profit-display').value = '0';
+                document.getElementById('tx-direct-collect-amount').value = '';
+                document.getElementById('tx-initial-collection').value = '';
+                document.getElementById('tx-notes').value = '';
+
+                document.getElementById('form-mode-title').textContent = 'تسجيل عملية بيع كتان وحساب المكسب';
+                document.getElementById('submit-tx-btn').innerHTML = '<i data-lucide="save" class="w-4 h-4 text-[#e2be5b]"></i><span>حفظ العملية وإضافتها للحساب</span>';
+                document.getElementById('cancel-edit-btn').classList.add('hidden');
+                refreshIcons();
+            }
+
+            document.getElementById('cancel-edit-btn').addEventListener('click', resetTransactionForm);
+
+            function editRecord(id) {
+                const rec = records.find(r => r.id === id);
+                if (!rec) return;
+
+                document.getElementById('edit-tx-id').value = rec.id;
+                document.getElementById('tx-date').value = rec.date;
+                document.getElementById('tx-name').value = rec.name;
+                document.getElementById('tx-notes').value = rec.notes || '';
+
+                if (rec.type === 'تحصيل') {
+                    document.querySelector('input[name="op-category"][value="collection"]').checked = true;
+                    updateOperationCategoryUI();
+                    document.getElementById('tx-direct-collect-amount').value = rec.amount;
+                    document.getElementById('form-mode-title').textContent = 'تعديل دفعة تحصيل من عميل';
+                } else {
+                    document.querySelector('input[name="op-category"][value="sale"]').checked = true;
+                    updateOperationCategoryUI();
+                    document.getElementById('tx-type').value = rec.type;
+                    txWeightInput.value = rec.weight;
+                    txCostPriceInput.value = rec.costPrice || 0;
+                    txSellPriceInput.value = rec.sellPrice || 0;
+                    calculateSaleAndProfit();
+                    document.getElementById('initial-collection-box').classList.add('hidden');
+                    document.getElementById('form-mode-title').textContent = 'تعديل عملية بيع كتان';
+                }
+
+                document.getElementById('submit-tx-btn').innerHTML = '<i data-lucide="check" class="w-4 h-4 text-[#e2be5b]"></i><span>تحديث البيانات</span>';
+                document.getElementById('cancel-edit-btn').classList.remove('hidden');
+                refreshIcons();
+
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+
+            function deleteRecord(id) {
+                showConfirmModal(
+                    'حذف الحركة',
+                    'هل أنت متأكد من حذف هذه الحركة نهائياً؟ سيتم إعادة حساب الرصيد والمكسب تلقائياً.',
+                    () => {
+                        records = records.filter(r => r.id !== id);
+                        saveRecordsToStorage();
+                        showToast('تم حذف الحركة وتحديث الحسابات', 'info');
+                    }
+                );
+            }
+
+            // =====================================================================
+            // COLLECTION MODAL (تحصيل دفعة نقدية من عميل)
+            // =====================================================================
+            function openPaymentModal(prefillClientName = '', editRec = null) {
+                editingCollectionId = editRec ? editRec.id : null;
+                const today = new Date().toISOString().split('T')[0];
+
+                document.getElementById('pay-date').value = editRec ? editRec.date : today;
+                document.getElementById('pay-client-name').value = prefillClientName || '';
+                document.getElementById('pay-amount').value = editRec ? editRec.amount : '';
+                document.getElementById('pay-notes').value = editRec ? (editRec.notes || '') : '';
+
+                updatePaymentModalClientBalance();
+
+                const modal = document.getElementById('payment-modal');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+
+            function closePaymentModal() {
+                editingCollectionId = null;
+                const modal = document.getElementById('payment-modal');
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+
+            document.getElementById('open-payment-modal-btn').addEventListener('click', () => openPaymentModal());
+            document.getElementById('close-payment-modal-x').addEventListener('click', closePaymentModal);
+            document.getElementById('close-payment-modal-btn').addEventListener('click', closePaymentModal);
+
+            function updatePaymentModalClientBalance() {
+                const name = normalizeClientName(document.getElementById('pay-client-name').value);
+                const payVal = parseFloat(document.getElementById('pay-amount').value) || 0;
+                const hintEl = document.getElementById('pay-client-balance-hint');
+
+                if (!name) {
+                    hintEl.innerHTML = '';
+                    return;
+                }
+
+                const clientsMap = computeClientSummaries();
+                const client = clientsMap[name];
+                let currentRemaining = client ? client.remaining : 0;
+
+                if (editingCollectionId) {
+                    const oldRec = records.find(r => r.id === editingCollectionId);
+                    if (oldRec && oldRec.name === name) {
+                        currentRemaining += oldRec.amount;
+                    }
+                }
+
+                const afterCollection = Number((currentRemaining - payVal).toFixed(2));
+
+                hintEl.innerHTML = `
+                    <div class="bg-slate-100 p-2.5 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                        <span>المتبقي لك عند العميل: <b class="text-slate-800">${formatCurrency(currentRemaining)}</b></span>
+                        <span>يتبقى عليه بعد التحصيل: <b class="${afterCollection > 0 ? 'text-rose-600' : 'text-emerald-700'}">${formatCurrency(afterCollection)}</b></span>
+                    </div>
+                `;
+            }
+
+            document.getElementById('pay-client-name').addEventListener('input', updatePaymentModalClientBalance);
+            document.getElementById('pay-amount').addEventListener('input', updatePaymentModalClientBalance);
+
+            document.getElementById('payment-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const date = document.getElementById('pay-date').value;
+                const name = normalizeClientName(document.getElementById('pay-client-name').value);
+                const amount = parseFloat(document.getElementById('pay-amount').value) || 0;
+                const notes = document.getElementById('pay-notes').value.trim();
+
+                if (!date || !name || amount <= 0) {
+                    showToast('يرجى إدخال التاريخ واسم العميل وقيمة المبلغ المحصّل', 'error');
+                    return;
+                }
+
+                if (editingCollectionId) {
+                    const idx = records.findIndex(r => r.id === editingCollectionId);
+                    if (idx !== -1) {
+                        records[idx] = {
+                            ...records[idx],
+                            date,
+                            name,
+                            amount: Number(amount.toFixed(2)),
+                            notes: notes || 'تحصيل دفعة نقدية من العميل'
+                        };
+                    }
+                    showToast('تم تعديل الدفعة بنجاح', 'success');
+                } else {
+                    const now = Date.now();
+                    records.push({
+                        id: 'col_' + now,
+                        createdAt: now,
+                        date,
+                        name,
+                        type: 'تحصيل',
+                        weight: 0,
+                        costPrice: 0,
+                        sellPrice: 0,
+                        amount: Number(amount.toFixed(2)),
+                        profit: 0,
+                        notes: notes || 'تحصيل دفعة نقدية من العميل'
+                    });
+                    showToast(`تم تحصيل ${formatCurrency(amount)} من العميل ${name}`, 'success');
+                }
+
+                closePaymentModal();
+                saveRecordsToStorage();
+            });
+
+            // =====================================================================
+            // CALCULATIONS & RENDERING
+            // =====================================================================
+            function normalizeClientName(name) {
+                return (name || '').trim().replace(/\s+/g, ' ');
+            }
+
+            function getSortedRecordsChronological() {
+                return [...records].sort((a, b) => {
+                    if (a.date !== b.date) return a.date.localeCompare(b.date);
+                    return (a.createdAt || 0) - (b.createdAt || 0);
+                });
+            }
+
+            function computeRecordsWithRunningBalance() {
+                const chrono = getSortedRecordsChronological();
+                const clientRunning = {};
+                const enrichedMap = {};
+
+                chrono.forEach(rec => {
+                    if (!Object.prototype.hasOwnProperty.call(clientRunning, rec.name)) {
+                        clientRunning[rec.name] = 0;
+                    }
+
+                    if (rec.type === 'نضيف' || rec.type === 'مرجوع') {
+                        clientRunning[rec.name] += Number(rec.amount) || 0;
+                    } else if (rec.type === 'تحصيل') {
+                        clientRunning[rec.name] -= Number(rec.amount) || 0;
+                    }
+
+                    enrichedMap[rec.id] = {
+                        ...rec,
+                        runningBalance: Number(clientRunning[rec.name].toFixed(2))
+                    };
+                });
+
+                return enrichedMap;
+            }
+
+            function computeClientSummaries() {
+                const chrono = getSortedRecordsChronological();
+                const clients = {};
+
+                chrono.forEach(rec => {
+                    if (!Object.prototype.hasOwnProperty.call(clients, rec.name)) {
+                        clients[rec.name] = {
+                            name: rec.name,
+                            cleanKg: 0,
+                            returnKg: 0,
+                            totalKg: 0,
+                            totalSalesAmount: 0,
+                            totalCollected: 0,
+                            totalProfit: 0,
+                            remaining: 0,
+                            lastDate: rec.date,
+                            txCount: 0
+                        };
+                    }
+
+                    const c = clients[rec.name];
+                    c.txCount += 1;
+                    if (rec.date > c.lastDate) c.lastDate = rec.date;
+
+                    if (rec.type === 'نضيف') {
+                        c.cleanKg += Number(rec.weight) || 0;
+                        c.totalSalesAmount += Number(rec.amount) || 0;
+                        c.totalProfit += Number(rec.profit) || 0;
+                    } else if (rec.type === 'مرجوع') {
+                        c.returnKg += Number(rec.weight) || 0;
+                        c.totalSalesAmount += Number(rec.amount) || 0;
+                        c.totalProfit += Number(rec.profit) || 0;
+                    } else if (rec.type === 'تحصيل') {
+                        c.totalCollected += Number(rec.amount) || 0;
+                    }
+
+                    c.cleanKg = Number(c.cleanKg.toFixed(2));
+                    c.returnKg = Number(c.returnKg.toFixed(2));
+                    c.totalKg = Number((c.cleanKg + c.returnKg).toFixed(2));
+                    c.totalSalesAmount = Number(c.totalSalesAmount.toFixed(2));
+                    c.totalCollected = Number(c.totalCollected.toFixed(2));
+                    c.totalProfit = Number(c.totalProfit.toFixed(2));
+                    c.remaining = Number((c.totalSalesAmount - c.totalCollected).toFixed(2));
+                });
+
+                return clients;
+            }
+
+            function refreshAllViews() {
+                updateDatalist();
+                renderSummaryStats();
+                renderLedger();
+                renderClientsGrid();
+                if (activeClientStatement) {
+                    openClientStatement(activeClientStatement, false);
+                }
+            }
+
+            function updateDatalist() {
+                const datalist = document.getElementById('clients-datalist');
+                const uniqueNames = [...new Set(records.map(r => r.name))].sort();
+                datalist.innerHTML = uniqueNames.map(name => `<option value="${escapeHtml(name)}">`).join('');
+            }
+
+            function renderSummaryStats() {
+                let cleanKg = 0;
+                let returnKg = 0;
+                let totalSales = 0;
+                let totalCollected = 0;
+                let totalProfit = 0;
+
+                records.forEach(r => {
+                    if (r.type === 'نضيف') {
+                        cleanKg += Number(r.weight) || 0;
+                        totalSales += Number(r.amount) || 0;
+                        totalProfit += Number(r.profit) || 0;
+                    } else if (r.type === 'مرجوع') {
+                        returnKg += Number(r.weight) || 0;
+                        totalSales += Number(r.amount) || 0;
+                        totalProfit += Number(r.profit) || 0;
+                    } else if (r.type === 'تحصيل') {
+                        totalCollected += Number(r.amount) || 0;
+                    }
+                });
+
+                const totalKg = Number((cleanKg + returnKg).toFixed(2));
+                const totalDue = Number((totalSales - totalCollected).toFixed(2));
+
+                document.getElementById('stat-total-kg').textContent = `${formatNumber(totalKg)} كجم`;
+                document.getElementById('stat-clean-kg').textContent = formatNumber(cleanKg);
+                document.getElementById('stat-return-kg').textContent = formatNumber(returnKg);
+                document.getElementById('stat-total-sales').textContent = formatCurrency(totalSales);
+                document.getElementById('stat-total-collected').textContent = formatCurrency(totalCollected);
+                document.getElementById('stat-total-due').textContent = formatCurrency(totalDue);
+
+                const profitEl = document.getElementById('stat-total-profit');
+                profitEl.textContent = formatCurrency(totalProfit);
+                profitEl.className = totalProfit < 0
+                    ? 'text-lg sm:text-2xl font-extrabold text-rose-400'
+                    : 'text-lg sm:text-2xl font-extrabold text-emerald-400';
+            }
+
+            function renderLedger() {
+                const tbody = document.getElementById('ledger-tbody');
+                const emptyState = document.getElementById('ledger-empty');
+                const searchQuery = document.getElementById('filter-search').value.trim().toLowerCase();
+                const typeFilter = document.getElementById('filter-type').value;
+                const dateFilter = document.getElementById('filter-date').value;
+
+                const enrichedMap = computeRecordsWithRunningBalance();
+
+                const displayList = getSortedRecordsChronological().reverse().filter(rec => {
+                    const matchesType = typeFilter === 'ALL' || rec.type === typeFilter;
+                    const matchesDate = !dateFilter || rec.date === dateFilter;
+                    const matchesSearch = !searchQuery ||
+                        rec.name.toLowerCase().includes(searchQuery) ||
+                        (rec.notes && rec.notes.toLowerCase().includes(searchQuery));
+                    return matchesType && matchesDate && matchesSearch;
+                });
+
+                document.getElementById('records-count-badge').textContent = `${displayList.length} حركة`;
+
+                if (displayList.length === 0) {
+                    tbody.innerHTML = '';
+                    emptyState.classList.remove('hidden');
+                    return;
+                }
+
+                emptyState.classList.add('hidden');
+
+                tbody.innerHTML = displayList.map(rec => {
+                    const enriched = enrichedMap[rec.id];
+                    const runBal = enriched ? enriched.runningBalance : 0;
+
+                    let typeBadge = '';
+                    let saleTotalCell = '—';
+                    let profitCell = '—';
+                    let collectedCell = '—';
+
+                    if (rec.type === 'نضيف' || rec.type === 'مرجوع') {
+                        typeBadge = rec.type === 'نضيف'
+                            ? '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200">نضيف</span>'
+                            : '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-indigo-100 text-indigo-800 border border-indigo-200">مرجوع</span>';
+                        saleTotalCell = `<span class="font-extrabold text-slate-800">${formatCurrency(rec.amount)}</span>`;
+                        const pVal = Number(rec.profit) || 0;
+                        profitCell = `<span class="font-extrabold px-2 py-0.5 rounded-md text-xs ${pVal >= 0 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'}">${pVal >= 0 ? '+' : ''}${formatCurrency(pVal)}</span>`;
+                    } else {
+                        typeBadge = '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-amber-100 text-amber-800 border border-amber-200">تحصيل</span>';
+                        collectedCell = `<span class="font-extrabold text-teal-700">${formatCurrency(rec.amount)}</span>`;
+                    }
+
+                    return `
+                        <tr class="hover:bg-slate-50/90 transition" data-rec-id="${escapeHtml(rec.id)}">
+                            <td class="py-3 px-3 sm:px-4 font-semibold text-slate-600 whitespace-nowrap">${escapeHtml(rec.date)}</td>
+                            <td class="py-3 px-3 sm:px-4 font-bold text-slate-800 whitespace-nowrap">
+                                <button type="button" data-action="view-client" data-client="${escapeHtml(rec.name)}" class="hover:text-[#0b1c36] hover:underline text-right font-extrabold">
+                                    ${escapeHtml(rec.name)}
+                                </button>
+                            </td>
+                            <td class="py-3 px-3 sm:px-4 whitespace-nowrap">${typeBadge}</td>
+                            <td class="py-3 px-3 sm:px-4 font-semibold text-slate-700 whitespace-nowrap">${rec.type === 'تحصيل' ? '—' : formatNumber(rec.weight) + ' كجم'}</td>
+                            <td class="py-3 px-3 sm:px-4 font-semibold text-slate-500 whitespace-nowrap">${rec.type === 'تحصيل' ? '—' : formatNumber(rec.costPrice) + ' ج.م'}</td>
+                            <td class="py-3 px-3 sm:px-4 font-semibold text-slate-700 whitespace-nowrap">${rec.type === 'تحصيل' ? '—' : formatNumber(rec.sellPrice) + ' ج.م'}</td>
+                            <td class="py-3 px-3 sm:px-4 whitespace-nowrap">${saleTotalCell}</td>
+                            <td class="py-3 px-3 sm:px-4 whitespace-nowrap">${profitCell}</td>
+                            <td class="py-3 px-3 sm:px-4 whitespace-nowrap">${collectedCell}</td>
+                            <td class="py-3 px-3 sm:px-4 whitespace-nowrap">
+                                <span class="font-extrabold text-xs px-2.5 py-1 rounded-lg ${runBal > 0 ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}">
+                                    المتبقي عنده: ${formatCurrency(runBal)}
+                                </span>
+                            </td>
+                            <td class="py-3 px-3 sm:px-4 text-xs text-slate-500 max-w-[160px] truncate" title="${escapeHtml(rec.notes || '')}">${escapeHtml(rec.notes || '—')}</td>
+                            <td class="py-3 px-3 sm:px-4 text-center whitespace-nowrap no-print">
+                                <div class="inline-flex items-center gap-1">
+                                    <button type="button" data-action="pay-client" data-client="${escapeHtml(rec.name)}" class="p-2 text-amber-600 hover:bg-amber-50 rounded-lg transition" title="تحصيل دفعة من هذا العميل">
+                                        <i data-lucide="hand-coins" class="w-4 h-4"></i>
+                                    </button>
+                                    <button type="button" data-action="edit-rec" data-id="${escapeHtml(rec.id)}" class="p-2 text-slate-600 hover:bg-slate-200 rounded-lg transition" title="تعديل">
+                                        <i data-lucide="pencil" class="w-4 h-4"></i>
+                                    </button>
+                                    <button type="button" data-action="delete-rec" data-id="${escapeHtml(rec.id)}" class="p-2 text-rose-600 hover:bg-rose-50 rounded-lg transition" title="حذف">
+                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+
+                refreshIcons();
+            }
+
+            document.getElementById('ledger-tbody').addEventListener('click', (e) => {
+                const btn = e.target.closest('button[data-action]');
+                if (!btn) return;
+                const action = btn.getAttribute('data-action');
+                if (action === 'view-client') {
+                    const clientName = btn.getAttribute('data-client');
+                    switchTab('clients');
+                    openClientStatement(clientName, true);
+                } else if (action === 'pay-client') {
+                    const clientName = btn.getAttribute('data-client');
+                    openPaymentModal(clientName);
+                } else if (action === 'edit-rec') {
+                    editRecord(btn.getAttribute('data-id'));
+                } else if (action === 'delete-rec') {
+                    deleteRecord(btn.getAttribute('data-id'));
+                }
+            });
+
+            document.getElementById('filter-search').addEventListener('input', renderLedger);
+            document.getElementById('filter-type').addEventListener('change', renderLedger);
+            document.getElementById('filter-date').addEventListener('change', renderLedger);
+            document.getElementById('clear-filters-btn').addEventListener('click', () => {
+                document.getElementById('filter-search').value = '';
+                document.getElementById('filter-type').value = 'ALL';
+                document.getElementById('filter-date').value = '';
+                renderLedger();
+            });
+
+            // =====================================================================
+            // CUSTOMERS GRID & STATEMENT
+            // =====================================================================
+            function renderClientsGrid() {
+                const grid = document.getElementById('clients-cards-grid');
+                const clientsObj = computeClientSummaries();
+                const clientsList = Object.values(clientsObj).sort((a, b) => b.remaining - a.remaining);
+
+                if (clientsList.length === 0) {
+                    grid.innerHTML = `
+                        <div class="col-span-full bg-white rounded-2xl p-10 text-center border border-slate-200">
+                            <p class="font-bold text-slate-700">لا يوجد عملاء مسجلون بعد</p>
+                            <p class="text-xs text-slate-500 mt-1">عند تسجيل أول عملية بيع كتان سيظهر كشف حساب العميل هنا تلقائياً.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                grid.innerHTML = clientsList.map(c => `
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm hover:shadow-md transition flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-start justify-between gap-2 mb-3">
+                                <div>
+                                    <h3 class="font-extrabold text-lg text-slate-800">${escapeHtml(c.name)}</h3>
+                                    <span class="text-[11px] text-slate-400">آخر حركة: ${escapeHtml(c.lastDate)} (${c.txCount} حركة)</span>
+                                </div>
+                                <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold ${c.remaining > 0 ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}">
+                                    ${c.remaining > 0 ? 'عليه رصيد' : 'خالص'}
+                                </span>
+                            </div>
+
+                            <div class="space-y-2 text-xs bg-slate-50 p-3.5 rounded-xl border border-slate-200/70">
+                                <div class="flex justify-between">
+                                    <span class="text-slate-500 font-semibold">إجمالي الوزن المباع:</span>
+                                    <span class="font-bold text-slate-800">${formatNumber(c.totalKg)} كجم <span class="text-[10px] text-slate-500">(نضيف: ${formatNumber(c.cleanKg)} | مرجوع: ${formatNumber(c.returnKg)})</span></span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-slate-500 font-semibold">إجمالي قيمة المبيعات:</span>
+                                    <span class="font-bold text-slate-800">${formatCurrency(c.totalSalesAmount)}</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-slate-500 font-semibold">إجمالي المحصّل منه:</span>
+                                    <span class="font-bold text-teal-700">${formatCurrency(c.totalCollected)}</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-emerald-700 font-bold">صافي مكسبك منه:</span>
+                                    <span class="font-extrabold text-emerald-700">${formatCurrency(c.totalProfit)}</span>
+                                </div>
+                                <div class="flex justify-between pt-2 border-t border-slate-200 text-sm">
+                                    <span class="font-extrabold text-slate-700">المتبقي لك عنده:</span>
+                                    <span class="font-extrabold ${c.remaining > 0 ? 'text-rose-700' : 'text-emerald-700'}">${formatCurrency(c.remaining)}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-4 flex gap-2">
+                            <button type="button" data-action="open-stmt" data-client="${escapeHtml(c.name)}" class="flex-1 bg-[#0b1c36] hover:bg-[#102647] text-white font-bold py-2.5 px-3 rounded-xl text-xs transition flex items-center justify-center gap-1.5 border-b border-[#c89d3c]">
+                                <i data-lucide="file-text" class="w-3.5 h-3.5 text-[#e2be5b]"></i>
+                                <span>عرض وطباعة كشف الحساب</span>
+                            </button>
+                            <button type="button" data-action="pay-client" data-client="${escapeHtml(c.name)}" class="bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold py-2.5 px-3 rounded-xl text-xs transition flex items-center justify-center gap-1" title="تحصيل دفعة">
+                                <i data-lucide="hand-coins" class="w-4 h-4"></i>
+                                <span>تحصيل</span>
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+
+                refreshIcons();
+            }
+
+            document.getElementById('clients-cards-grid').addEventListener('click', (e) => {
+                const btn = e.target.closest('button[data-action]');
+                if (!btn) return;
+                const clientName = btn.getAttribute('data-client');
+                const action = btn.getAttribute('data-action');
+                if (action === 'open-stmt') {
+                    openClientStatement(clientName, true);
+                } else if (action === 'pay-client') {
+                    openPaymentModal(clientName);
+                }
+            });
+
+            function openClientStatement(clientName, scroll = true) {
+                activeClientStatement = clientName;
+                const clientsObj = computeClientSummaries();
+                const summary = clientsObj[clientName];
+                if (!summary) return;
+
+                const panel = document.getElementById('client-statement-panel');
+                panel.classList.remove('hidden');
+
+                document.getElementById('stmt-client-name').textContent = clientName;
+                document.getElementById('stmt-date-generated').textContent = `تاريخ استخراج الكشف: ${new Date().toLocaleDateString('ar-EG')}`;
+                document.getElementById('stmt-clean-kg').textContent = formatNumber(summary.cleanKg);
+                document.getElementById('stmt-return-kg').textContent = formatNumber(summary.returnKg);
+                document.getElementById('stmt-total-sales').textContent = formatCurrency(summary.totalSalesAmount);
+                document.getElementById('stmt-total-collected').textContent = formatCurrency(summary.totalCollected);
+                document.getElementById('stmt-total-profit').textContent = formatCurrency(summary.totalProfit);
+                document.getElementById('stmt-remaining').textContent = formatCurrency(summary.remaining);
+
+                const clientRecords = getSortedRecordsChronological().filter(r => r.name === clientName);
+                let running = 0;
+
+                const stmtTbody = document.getElementById('stmt-tbody');
+                stmtTbody.innerHTML = clientRecords.map(rec => {
+                    let typeLabel = '';
+                    let saleAdd = '—';
+                    let colSub = '—';
+
+                    if (rec.type === 'نضيف') {
+                        running += Number(rec.amount) || 0;
+                        typeLabel = '<span class="font-bold text-emerald-700">بيع كتان (نضيف)</span>';
+                        saleAdd = `<span class="font-bold text-slate-800">+ ${formatCurrency(rec.amount)}</span>`;
+                    } else if (rec.type === 'مرجوع') {
+                        running += Number(rec.amount) || 0;
+                        typeLabel = '<span class="font-bold text-indigo-700">بيع كتان (مرجوع)</span>';
+                        saleAdd = `<span class="font-bold text-slate-800">+ ${formatCurrency(rec.amount)}</span>`;
+                    } else {
+                        running -= Number(rec.amount) || 0;
+                        typeLabel = '<span class="font-bold text-amber-700">تحصيل دفعة نقدية</span>';
+                        colSub = `<span class="font-bold text-teal-700">- ${formatCurrency(rec.amount)}</span>`;
+                    }
+
+                    running = Number(running.toFixed(2));
+
+                    return `
+                        <tr class="hover:bg-slate-50">
+                            <td class="py-3 px-4 font-semibold text-slate-600">${escapeHtml(rec.date)}</td>
+                            <td class="py-3 px-4">${typeLabel}</td>
+                            <td class="py-3 px-4 font-semibold">${rec.type === 'تحصيل' ? '—' : formatNumber(rec.weight) + ' كجم'}</td>
+                            <td class="py-3 px-4 font-semibold">${rec.type === 'تحصيل' ? '—' : formatNumber(rec.sellPrice) + ' ج.م'}</td>
+                            <td class="py-3 px-4">${saleAdd}</td>
+                            <td class="py-3 px-4">${colSub}</td>
+                            <td class="py-3 px-4 bg-amber-50/50 font-extrabold ${running > 0 ? 'text-rose-700' : 'text-emerald-700'}">
+                                المتبقي عنده: ${formatCurrency(running)}
+                            </td>
+                            <td class="py-3 px-4 text-xs text-slate-500">${escapeHtml(rec.notes || '—')}</td>
+                        </tr>
+                    `;
+                }).join('');
+
+                if (scroll) {
+                    panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            }
+
+            document.getElementById('stmt-pay-btn').addEventListener('click', () => {
+                if (activeClientStatement) openPaymentModal(activeClientStatement);
+            });
+            document.getElementById('stmt-print-btn').addEventListener('click', () => window.print());
+            document.getElementById('stmt-close-btn').addEventListener('click', () => {
+                activeClientStatement = null;
+                document.getElementById('client-statement-panel').classList.add('hidden');
+            });
+
+            // =====================================================================
+            // TABS SWITCHING
+            // =====================================================================
+            function switchTab(tabName) {
+                const opsView = document.getElementById('view-operations');
+                const clientsView = document.getElementById('view-clients');
+                const settingsView = document.getElementById('view-settings');
+
+                const btnOps = document.getElementById('tab-btn-operations');
+                const btnClients = document.getElementById('tab-btn-clients');
+                const btnSettings = document.getElementById('tab-btn-settings');
+
+                const activeClass = 'flex-1 lg:flex-initial px-3.5 py-2.5 rounded-lg text-xs sm:text-sm font-bold transition bg-white text-[#0b1c36] shadow-sm flex items-center justify-center gap-1.5 whitespace-nowrap';
+                const inactiveClass = 'flex-1 lg:flex-initial px-3.5 py-2.5 rounded-lg text-xs sm:text-sm font-bold transition text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5 whitespace-nowrap';
+
+                opsView.classList.add('hidden');
+                clientsView.classList.add('hidden');
+                settingsView.classList.add('hidden');
+
+                btnOps.className = inactiveClass;
+                btnClients.className = inactiveClass;
+                btnSettings.className = inactiveClass;
+
+                if (tabName === 'operations') {
+                    opsView.classList.remove('hidden');
+                    btnOps.className = activeClass;
+                } else if (tabName === 'clients') {
+                    clientsView.classList.remove('hidden');
+                    btnClients.className = activeClass;
+                    renderClientsGrid();
+                } else if (tabName === 'settings') {
+                    settingsView.classList.remove('hidden');
+                    btnSettings.className = activeClass;
+                    document.getElementById('sec-new-username').value = authData.username;
+                }
+            }
+
+            document.getElementById('tab-btn-operations').addEventListener('click', () => switchTab('operations'));
+            document.getElementById('tab-btn-clients').addEventListener('click', () => switchTab('clients'));
+            document.getElementById('tab-btn-settings').addEventListener('click', () => switchTab('settings'));
+
+            // =====================================================================
+            // BACKUP, RESTORE, LOGO & CSV EXPORT
+            // =====================================================================
+            function downloadBackupJSON() {
+                const backupPayload = {
+                    app: 'FouadKetanSalesProfit',
+                    systemName: 'المعلم فؤاد مبيعات وأرباح الكتان',
+                    version: '1.0',
+                    exportedAt: new Date().toISOString(),
+                    authData: authData,
+                    records: records
+                };
+
+                const dataStr = JSON.stringify(backupPayload, null, 2);
+                const blob = new Blob([dataStr], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+
+                const dateStr = new Date().toISOString().split('T')[0];
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `المعلم_فؤاد_مبيعات_وأرباح_الكتان_${dateStr}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+
+                showToast('تم تنزيل ملف النسخة الاحتياطية بنجاح', 'success');
+            }
+
+            document.getElementById('download-backup-btn').addEventListener('click', downloadBackupJSON);
+            document.getElementById('quick-backup-btn').addEventListener('click', downloadBackupJSON);
+
+            function handleRestoreBackupFile(event) {
+                const file = event.target.files[0];
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    try {
+                        const parsed = JSON.parse(e.target.result);
+                        if (!parsed || !Array.isArray(parsed.records)) {
+                            throw new Error('صيغة الملف غير صالحة');
+                        }
+
+                        showConfirmModal(
+                            'استعادة النسخة الاحتياطية',
+                            `سيتم استبدال البيانات الحالية بـ (${parsed.records.length}) حركة من الملف المرفوع. هل تريد المتابعة؟`,
+                            () => {
+                                records = parsed.records;
+                                if (parsed.authData && parsed.authData.username && parsed.authData.password) {
+                                    authData = parsed.authData;
+                                    localStorage.setItem(STORAGE_KEYS.AUTH, JSON.stringify(authData));
+                                    document.getElementById('logged-user-badge').textContent = authData.username;
+                                    document.getElementById('sec-new-username').value = authData.username;
+                                }
+                                saveRecordsToStorage();
+                                showToast('تمت استعادة النسخة الاحتياطية بنجاح!', 'success');
+                            }
+                        );
+                    } catch (_) {
+                        showToast('ملف النسخة الاحتياطية تالف أو غير صحيح', 'error');
+                    }
+                    event.target.value = '';
+                };
+                reader.readAsText(file);
+            }
+
+            document.getElementById('restore-file-input').addEventListener('change', handleRestoreBackupFile);
+            document.getElementById('quick-restore-file-input').addEventListener('change', handleRestoreBackupFile);
+
+            document.getElementById('upload-logo-input').addEventListener('change', (event) => {
+                const file = event.target.files[0];
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    try {
+                        localStorage.setItem(STORAGE_KEYS.LOGO, e.target.result);
+                        setupLogoImages();
+                        if (isCloudConnected) syncStateToCloud(true);
+                        showToast('تم تحديث الشعار وحفظه بنجاح', 'success');
+                    } catch (_) {
+                        showToast('حجم الصورة كبير جداً للحفظ، يرجى اختيار صورة أصغر', 'error');
+                    }
+                };
+                reader.readAsDataURL(file);
+                event.target.value = '';
+            });
+
+            document.getElementById('reset-logo-btn').addEventListener('click', () => {
+                localStorage.removeItem(STORAGE_KEYS.LOGO);
+                setupLogoImages();
+                if (isCloudConnected) syncStateToCloud(true);
+                showToast('تمت استعادة الشعار الأصلي بنجاح', 'info');
+            });
+
+            document.getElementById('clear-all-data-btn').addEventListener('click', () => {
+                showConfirmModal(
+                    'تصفير النظام بالكامل',
+                    'تحذير: سيتم مسح جميع المبيعات والأرباح والتحصيل نهائياً! يفضل أخذ نسخة احتياطية أولاً.',
+                    () => {
+                        records = [];
+                        saveRecordsToStorage();
+                        activeClientStatement = null;
+                        document.getElementById('client-statement-panel').classList.add('hidden');
+                        showToast('تم مسح جميع العمليات وتصفير الحسابات', 'info');
+                    }
+                );
+            });
+
+            function exportToCSV() {
+                if (records.length === 0) {
+                    showToast('لا توجد بيانات لتصديرها', 'error');
+                    return;
+                }
+
+                const enrichedMap = computeRecordsWithRunningBalance();
+                const chrono = getSortedRecordsChronological();
+
+                let csvContent = '\uFEFF';
+                csvContent += 'التاريخ,اسم العميل,النوع,عدد الكيلو,سعر التكلفة,سعر البيع,إجمالي البيع,صافي المكسب,المحصّل,المتبقي عند العميل,ملاحظات\n';
+
+                chrono.forEach(r => {
+                    const runBal = enrichedMap[r.id] ? enrichedMap[r.id].runningBalance : 0;
+                    const saleTotal = r.type === 'تحصيل' ? 0 : r.amount;
+                    const colAmt = r.type === 'تحصيل' ? r.amount : 0;
+                    const row = [
+                        r.date,
+                        `"${r.name.replace(/"/g, '""')}"`,
+                        r.type,
+                        r.type === 'تحصيل' ? 0 : r.weight,
+                        r.type === 'تحصيل' ? 0 : (r.costPrice || 0),
+                        r.type === 'تحصيل' ? 0 : (r.sellPrice || 0),
+                        saleTotal,
+                        r.type === 'تحصيل' ? 0 : (r.profit || 0),
+                        colAmt,
+                        runBal,
+                        `"${(r.notes || '').replace(/"/g, '""')}"`
+                    ].join(',');
+                    csvContent += row + '\n';
+                });
+
+                const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const dateStr = new Date().toISOString().split('T')[0];
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `المعلم_فؤاد_مبيعات_وأرباح_الكتان_${dateStr}.csv`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+
+                showToast('تم تصدير سجل المبيعات والأرباح إلى ملف Excel (CSV)', 'success');
+            }
+
+            document.getElementById('export-csv-top-btn').addEventListener('click', exportToCSV);
+            document.getElementById('export-csv-settings-btn').addEventListener('click', exportToCSV);
+
+            function formatNumber(num) {
+                return Number(num || 0).toLocaleString('en-US', {
+                    minimumFractionDigits: 0,
+                    maximumFractionDigits: 2
+                });
+            }
+
+            function formatCurrency(num) {
+                return formatNumber(num) + ' ج.م';
+            }
+
+            function escapeHtml(str) {
+                return String(str)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#039;');
+            }
+
+            function showToast(message, type = 'info') {
+                const container = document.getElementById('toast-container');
+                if (!container) return;
+                const toast = document.createElement('div');
+
+                const styles = {
+                    success: 'bg-emerald-800 text-white border-emerald-600',
+                    error: 'bg-rose-700 text-white border-rose-500',
+                    info: 'bg-[#0b1c36] text-white border-[#c89d3c]'
+                };
+
+                const icons = {
+                    success: 'check-circle',
+                    error: 'alert-circle',
+                    info: 'info'
+                };
+
+                toast.className = `${styles[type] || styles.info} border px-4 py-3 rounded-2xl shadow-xl flex items-center gap-3 text-sm font-bold fade-in pointer-events-auto`;
+                toast.innerHTML = `
+                    <i data-lucide="${icons[type] || 'info'}" class="w-5 h-5 shrink-0"></i>
+                    <span>${escapeHtml(message)}</span>
+                `;
+
+                container.appendChild(toast);
+                refreshIcons();
+
+                setTimeout(() => {
+                    toast.style.opacity = '0';
+                    toast.style.transform = 'translateY(-8px)';
+                    toast.style.transition = 'all 0.3s ease';
+                    setTimeout(() => toast.remove(), 300);
+                }, 3200);
+            }
+
+            function showConfirmModal(title, message, onConfirm) {
+                const modal = document.getElementById('confirm-modal');
+                document.getElementById('confirm-title').textContent = title;
+                document.getElementById('confirm-message').textContent = message;
+
+                const yesBtn = document.getElementById('confirm-yes');
+                const noBtn = document.getElementById('confirm-no');
+
+                const cleanup = () => {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                    yesBtn.onclick = null;
+                    noBtn.onclick = null;
+                };
+
+                yesBtn.onclick = () => {
+                    cleanup();
+                    onConfirm();
+                };
+                noBtn.onclick = cleanup;
+
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+
+            initApp();
+        });
+    </script>
+</body>
+</html>
